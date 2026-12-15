@@ -1,0 +1,6 @@
+build/
+Deskmark.exe
+*.pdb
+layouts.json*
+.vs/
+.vscode/
