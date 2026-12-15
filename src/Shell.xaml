@@ -1,0 +1,324 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="Deskmark" Width="1060" Height="750" MinWidth="820" MinHeight="580"
+        WindowStartupLocation="CenterScreen" Background="White" FontFamily="Segoe UI"
+        FontSize="14" Foreground="#202638" TextOptions.TextFormattingMode="Display" UseLayoutRounding="True">
+  <shell:WindowChrome.WindowChrome>
+    <shell:WindowChrome CaptionHeight="34" ResizeBorderThickness="6" GlassFrameThickness="0"
+                        CornerRadius="0" UseAeroCaptionButtons="False"/>
+  </shell:WindowChrome.WindowChrome>
+  <Window.Resources>
+    <SolidColorBrush x:Key="Accent" Color="#5546D9"/>
+    <SolidColorBrush x:Key="Muted" Color="#687086"/>
+    <SolidColorBrush x:Key="Line" Color="#E4E7EF"/>
+    <Style TargetType="Button">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Padding" Value="13,8"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="BorderBrush" Value="#DDE0EA"/>
+      <Setter Property="Background" Value="White"/>
+      <Setter Property="Foreground" Value="#343B50"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Grid>
+              <Border Name="Base" Background="{TemplateBinding Background}" BorderThickness="{TemplateBinding BorderThickness}"
+                      BorderBrush="{TemplateBinding BorderBrush}" CornerRadius="8" />
+              <Border Name="Wash" Background="Transparent" CornerRadius="8"/>
+              <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center"
+                HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" RecognizesAccessKey="False"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Wash" Property="Background" Value="#0C29316D"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Wash" Property="Background" Value="#1D192354"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Base" Property="BorderBrush" Value="#8273F8"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".46"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Plain" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderBrush" Value="Transparent"/>
+    </Style>
+    <Style x:Key="Caption" TargetType="Button" BasedOn="{StaticResource Plain}">
+      <Setter Property="Width" Value="44"/><Setter Property="Height" Value="34"/>
+      <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+      <Setter Property="FontWeight" Value="Normal"/><Setter Property="FontSize" Value="10"/>
+    </Style>
+    <Style x:Key="Major" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Foreground" Value="White"/><Setter Property="Background" Value="{StaticResource Accent}"/>
+      <Setter Property="Padding" Value="17,10"/><Setter Property="BorderThickness" Value="0"/>
+    </Style>
+    <Style x:Key="Glyph" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+      <Setter Property="FontWeight" Value="Normal"/><Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="FontSize" Value="16"/>
+    </Style>
+    <Style x:Key="Switch" TargetType="CheckBox">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="CheckBox">
+            <Border Name="Track" Background="#ABB2C3" CornerRadius="11" Width="36" Height="20" Padding="3">
+              <Ellipse Name="Dot" Width="14" Height="14" Fill="White" HorizontalAlignment="Left"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Track" Property="Background" Value="#5546D9"/>
+                <Setter TargetName="Dot" Property="HorizontalAlignment" Value="Right"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Row" TargetType="CheckBox">
+      <Setter Property="Foreground" Value="#272E41"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="CheckBox">
+            <Border Name="RowBg" Background="Transparent" Padding="{TemplateBinding Padding}" CornerRadius="6">
+              <DockPanel>
+                <Border Name="Tick" Margin="0,0,14,0" Height="17" Width="17" BorderThickness="1"
+                  BorderBrush="#ACB3C4" CornerRadius="4" Background="White">
+                  <Path Name="Mark" Data="M 3,7 L 6,10 L 12,4" Stroke="White" StrokeThickness="1.7"
+                    StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="Hidden"/>
+                </Border>
+                <ContentPresenter VerticalAlignment="Center"/>
+              </DockPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="RowBg" Property="Background" Value="#F6F7FB"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="RowBg" Property="Background" Value="#EFF0FF"/></Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Tick" Property="Background" Value="{StaticResource Accent}"/>
+                <Setter TargetName="Tick" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                <Setter TargetName="Mark" Property="Visibility" Value="Visible"/>
+              </Trigger>
+              <Trigger Property="IsChecked" Value="{x:Null}">
+                <Setter TargetName="Tick" Property="Background" Value="{StaticResource Accent}"/>
+                <Setter TargetName="Mark" Property="Data" Value="M 3,7 L 12,7"/>
+                <Setter TargetName="Mark" Property="Visibility" Value="Visible"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+
+  <Grid Name="Frame" Background="White">
+    <Grid Name="Page">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="222"/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <Border Background="#F6F7FB" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
+        <DockPanel Margin="14,0">
+          <StackPanel DockPanel.Dock="Top">
+            <StackPanel Orientation="Horizontal" Margin="10,23,0,21">
+              <Border Height="33" Width="33" Background="{StaticResource Accent}" CornerRadius="9">
+                <Grid>
+                  <Rectangle Stroke="White" StrokeThickness="2" RadiusX="2" RadiusY="2" Margin="7,7,7,7"/>
+                  <Path Data="M 16,8 L 16,25 M 16,16 L 25,16" Stroke="White" StrokeThickness="2"/>
+                  <Rectangle Fill="#9EF0DB" RadiusX="1.5" RadiusY="1.5" Margin="18,18,9,9"/>
+                </Grid>
+              </Border>
+              <TextBlock Text="Deskmark" FontWeight="Bold" FontSize="21" VerticalAlignment="Center" Margin="10,0,0,2"/>
+            </StackPanel>
+            <Button Name="Current" Style="{StaticResource Plain}" HorizontalContentAlignment="Left" Padding="13,13">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Style="{StaticResource Glyph}" Text="&#xE7F4;" Margin="0,0,11,0"/>
+                <TextBlock Text="Current desktop"/>
+              </StackPanel>
+            </Button>
+            <DockPanel Margin="12,19,5,6">
+              <Button Name="LaunchOptions" DockPanel.Dock="Right" ToolTip="Set monitor and arrangement" Style="{StaticResource Plain}" Padding="7,4">
+                <TextBlock Style="{StaticResource Glyph}" FontSize="15" Text="&#xE713;"/>
+              </Button>
+              <TextBlock Text="QUICK LAUNCH" VerticalAlignment="Center" FontWeight="Bold" FontSize="11" Foreground="{StaticResource Muted}"/>
+            </DockPanel>
+            <Button Name="YouTube" Style="{StaticResource Plain}" Padding="11,8" HorizontalContentAlignment="Stretch">
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Style="{StaticResource Glyph}" FontSize="11" Foreground="#747C91" Text="&#xE8A7;"/>
+                <Border Width="21" Height="15" CornerRadius="4" Background="#E52637" Margin="0,0,10,0">
+                  <Path Data="M 8,4 L 14,7.5 L 8,11 Z" Fill="White"/>
+                </Border>
+                <TextBlock Text="YouTube"/>
+              </DockPanel>
+            </Button>
+            <Button Name="Discord" Style="{StaticResource Plain}" Padding="11,8" HorizontalContentAlignment="Stretch">
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Style="{StaticResource Glyph}" FontSize="11" Foreground="#747C91" Text="&#xE8A7;"/>
+                <Grid Height="19" Width="21" Margin="0,0,10,0">
+                  <Path Fill="#5865F2" Data="M 2,3 Q 10,-1 19,3 L 21,14 Q 18,17 15,17 L 13,14 L 8,14 L 6,17 Q 3,17 0,14 Z"/>
+                  <Ellipse Margin="5,7,12,7" Fill="White"/>
+                  <Ellipse Margin="12,7,5,7" Fill="White"/>
+                </Grid>
+                <TextBlock Text="Discord"/>
+              </DockPanel>
+            </Button>
+            <Button Name="Destination" Style="{StaticResource Plain}" Padding="11,3" HorizontalContentAlignment="Left">
+              <TextBlock Name="LaunchHint" FontWeight="Normal" FontSize="12" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
+            </Button>
+            <DockPanel Margin="12,19,11,8">
+              <TextBlock Name="Count" DockPanel.Dock="Right" Foreground="{StaticResource Muted}" FontSize="12"/>
+              <TextBlock Text="SAVED LAYOUTS" FontSize="11" FontWeight="Bold" Foreground="{StaticResource Muted}"/>
+            </DockPanel>
+          </StackPanel>
+          <StackPanel DockPanel.Dock="Bottom">
+            <Border Margin="8,5,8,2" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="4,12,4,4">
+              <StackPanel>
+                <DockPanel>
+                  <CheckBox DockPanel.Dock="Right" Name="Auto" Style="{StaticResource Switch}" ToolTip="Auto-restore after wake or display changes"/>
+                  <TextBlock FontWeight="SemiBold" Text="Auto-restore"/>
+                </DockPanel>
+                <TextBlock Name="AutoInfo" TextWrapping="Wrap" MaxHeight="58" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,7,0,0"/>
+              </StackPanel>
+            </Border>
+            <Button Name="Settings" Style="{StaticResource Plain}" Padding="12,10" Margin="0,1,0,10" HorizontalContentAlignment="Left">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Style="{StaticResource Glyph}" Text="&#xE713;" Margin="0,0,11,0"/>
+                <TextBlock Text="Settings"/>
+              </StackPanel>
+            </Button>
+          </StackPanel>
+          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel>
+              <TextBlock Name="NoLayouts" FontSize="13" Foreground="{StaticResource Muted}" LineHeight="20" Margin="12,2,10,0"
+                TextWrapping="Wrap" Text="Save your first layout to switch between setups."/>
+              <StackPanel Name="Layouts"/>
+            </StackPanel>
+          </ScrollViewer>
+        </DockPanel>
+      </Border>
+      <Grid Grid.Column="1" Margin="30,0,30,0">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="39"/><RowDefinition Height="Auto"/><RowDefinition Height="0.96*" MinHeight="173" MaxHeight="390"/>
+          <RowDefinition Height="Auto"/><RowDefinition Height="1.04*"/><RowDefinition Height="48"/>
+        </Grid.RowDefinitions>
+        <DockPanel Grid.Row="1" Margin="0,3,0,21">
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="7,3,0,0">
+            <Button Name="Refresh" ToolTip="Refresh windows (F5)" Width="40" Height="40" Padding="0" Margin="0,0,9,0">
+              <TextBlock Style="{StaticResource Glyph}" Text="&#xE72C;"/>
+            </Button>
+            <Button Name="More" ToolTip="Manage layout" Width="40" Height="40" Padding="0" Margin="0,0,9,0">
+              <TextBlock Style="{StaticResource Glyph}" Text="&#xE712;"/>
+            </Button>
+            <Button Name="Primary" Style="{StaticResource Major}" Height="40">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Name="ActionIcon" Style="{StaticResource Glyph}" Margin="0,0,9,0"/>
+                <TextBlock Name="ActionLabel"/>
+              </StackPanel>
+            </Button>
+          </StackPanel>
+          <StackPanel>
+            <TextBlock Name="Heading" TextTrimming="CharacterEllipsis" FontSize="27" FontWeight="SemiBold"/>
+            <TextBlock Name="Subtitle" FontSize="13" Foreground="{StaticResource Muted}" Margin="1,5,0,0" TextTrimming="CharacterEllipsis"/>
+          </StackPanel>
+        </DockPanel>
+        <Border Grid.Row="2" BorderBrush="#DFE3ED" BorderThickness="1" CornerRadius="12" Background="#F7F8FC">
+          <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="196"/></Grid.ColumnDefinitions>
+            <Grid Margin="5" ClipToBounds="True">
+              <Grid.Background>
+                <DrawingBrush TileMode="Tile" Viewport="0,0,16,16" ViewportUnits="Absolute" Viewbox="0,0,16,16" ViewboxUnits="Absolute">
+                  <DrawingBrush.Drawing><GeometryDrawing Brush="#DDE1ED"><GeometryDrawing.Geometry>
+                    <EllipseGeometry Center="8,8" RadiusX=".85" RadiusY=".85"/>
+                  </GeometryDrawing.Geometry></GeometryDrawing></DrawingBrush.Drawing>
+                </DrawingBrush>
+              </Grid.Background>
+              <Canvas Name="Map" Margin="11,10" ClipToBounds="True"/>
+            </Grid>
+            <Border Grid.Column="1" Background="White" BorderThickness="1,0,0,0" BorderBrush="{StaticResource Line}" CornerRadius="0,12,12,0">
+              <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" VerticalAlignment="Center">
+                <StackPanel Name="MonitorList" Margin="10,5"/>
+              </ScrollViewer>
+            </Border>
+          </Grid>
+        </Border>
+        <StackPanel Grid.Row="3" Margin="0,20,0,1">
+          <DockPanel Margin="0,0,0,12">
+            <TextBlock DockPanel.Dock="Right" Name="Selected" VerticalAlignment="Center" Foreground="{StaticResource Muted}" FontSize="13"/>
+            <TextBlock Name="ListTitle" FontSize="18" FontWeight="SemiBold" Text="Windows"/>
+          </DockPanel>
+          <Border BorderThickness="0,0,0,1" BorderBrush="{StaticResource Line}">
+            <CheckBox Name="All" Style="{StaticResource Row}" Padding="8,6,8,9" Foreground="{StaticResource Muted}" FontSize="12" FontWeight="SemiBold">
+              <DockPanel>
+                <TextBlock Text="Order / move" Width="104" DockPanel.Dock="Right" TextAlignment="Center"/>
+                <TextBlock Text="Size / state" Width="94" DockPanel.Dock="Right" TextAlignment="Center"/>
+                <TextBlock Text="Monitor" Width="68" DockPanel.Dock="Right" TextAlignment="Center"/>
+                <TextBlock Text="Application" Width="130" DockPanel.Dock="Left"/>
+                <TextBlock Text="Window title"/>
+              </DockPanel>
+            </CheckBox>
+          </Border>
+        </StackPanel>
+        <Grid Grid.Row="4">
+          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Name="WindowScroll">
+            <StackPanel Name="Rows"/>
+          </ScrollViewer>
+          <TextBlock Name="NoWindows" TextWrapping="Wrap" Foreground="{StaticResource Muted}" TextAlignment="Center"
+            HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Grid>
+        <Border Grid.Row="5" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Name="Undo" Content="Undo restore" Style="{StaticResource Plain}"
+               Foreground="{StaticResource Accent}" FontSize="13" ToolTip="Undo last restore (Ctrl+Z)"/>
+            <Ellipse Name="Light" Width="7" Height="7" Margin="1,0,9,0" Fill="#17A57C"/>
+            <TextBlock Name="Status" FontSize="13" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+          </DockPanel>
+        </Border>
+      </Grid>
+    </Grid>
+    <StackPanel Orientation="Horizontal" VerticalAlignment="Top" HorizontalAlignment="Right" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+      <Button Name="Minimize" Style="{StaticResource Caption}" Content="&#xE921;" ToolTip="Minimize"/>
+      <Button Name="Maximize" Style="{StaticResource Caption}" Content="&#xE922;" ToolTip="Maximize or restore"/>
+      <Button Name="Close" Style="{StaticResource Caption}" Content="&#xE8BB;" ToolTip="Hide in system tray"/>
+    </StackPanel>
+    <Border Name="Shade" Visibility="Collapsed" Background="#55202740">
+      <Border Background="White" Width="410" HorizontalAlignment="Center" VerticalAlignment="Center" CornerRadius="15" Padding="26">
+        <StackPanel>
+          <TextBlock Name="Prompt" FontWeight="SemiBold" FontSize="22"/>
+          <TextBlock Name="Detail" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,8,0,16" LineHeight="21"/>
+          <Border Name="Input" BorderBrush="#8174EF" BorderThickness="1.5" CornerRadius="7" Padding="10,8">
+            <TextBox Name="NameBox" BorderThickness="0" MaxLength="48" FontSize="15" Background="Transparent"/>
+          </Border>
+          <StackPanel Name="Placement">
+            <TextBlock Text="Monitor" FontSize="13" FontWeight="SemiBold"/>
+            <ComboBox Name="TargetMonitor" Padding="9,7" Margin="0,6,0,14"/>
+            <TextBlock Name="PositionTitle" Text="Arrangement" FontSize="13" FontWeight="SemiBold"/>
+            <ComboBox Name="PairStyle" Padding="9,7" Margin="0,6,0,10"/>
+            <StackPanel Name="LayerOptions">
+              <TextBlock Text="Window order" FontSize="13" FontWeight="SemiBold"/>
+              <ComboBox Name="LayerChoice" Padding="9,7" Margin="0,6,0,4"/>
+            </StackPanel>
+            <Grid Name="PairPreview" Height="124" Margin="0,5,0,0">
+              <Border Background="#F4F5FC" CornerRadius="8"/>
+              <Canvas Name="PairCanvas" Width="122" Height="108" HorizontalAlignment="Left" Margin="8,0,0,0"/>
+              <StackPanel HorizontalAlignment="Left" VerticalAlignment="Center" Margin="147,0,4,0">
+                <TextBlock Name="PairHeading" FontWeight="SemiBold"/>
+                <TextBlock Name="PairDescription" Margin="0,4,0,0" FontSize="13" Foreground="{StaticResource Muted}" Width="195" TextWrapping="Wrap" LineHeight="19"/>
+              </StackPanel>
+            </Grid>
+          </StackPanel>
+          <StackPanel Name="Preferences">
+            <CheckBox Name="Reopen" Margin="0,4,0,14" Content="   Open missing YouTube and Discord on restore"/>
+            <CheckBox Name="Hotkeys" Margin="0,4,0,14" Content="   Use Ctrl+Alt+1 through 9 to switch layouts"/>
+            <CheckBox Name="Startup" Margin="0,0,0,16" Content="   Start Deskmark in the tray when I sign in"/>
+            <TextBlock TextWrapping="Wrap" LineHeight="20" Foreground="{StaticResource Muted}" FontSize="13"
+              Text="Closing the window keeps Deskmark in your system tray. Right-click its icon to switch layouts, undo a restore, or exit."/>
+            <TextBlock TextWrapping="Wrap" LineHeight="20" Foreground="{StaticResource Muted}" FontSize="13" Margin="0,12,0,0"
+              Text="Layouts include window titles, stacking order and positions. They stay on this PC in %LocalAppData%\Deskmark. Other closed programs are skipped."/>
+          </StackPanel>
+          <TextBlock Name="Problem" TextWrapping="Wrap" Foreground="#C43E49" Margin="0,7,0,0" FontSize="13"/>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,15,0,0">
+            <Button Name="Cancel" Margin="0,0,10,0" Content="Cancel" MinWidth="82"/>
+            <Button Name="Confirm" Style="{StaticResource Major}" MinWidth="90"/>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Border>
+  </Grid>
+</Window>

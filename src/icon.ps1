@@ -1,0 +1,50 @@
+# Embed several native sizes so the window, tray and Explorer all get crisp icons.
+param([string]$Path)
+Add-Type -AssemblyName System.Drawing
+$sizes = @(16,24,32,48,64,128,256)
+$stream = [System.IO.File]::Create($Path)
+$writer = [System.IO.BinaryWriter]::new($stream)
+try {
+    $writer.Write([uint16]0)
+    $writer.Write([uint16]1)
+    $writer.Write([uint16]$sizes.Count)
+    $offset = 6 + (16 * $sizes.Count)
+    $images = [System.Collections.ArrayList]::new()
+    foreach ($size in $sizes) {
+        $image = [System.Drawing.Bitmap]::new($size,$size)
+        $g = [System.Drawing.Graphics]::FromImage($image)
+        $g.SmoothingMode='AntiAlias'
+        $g.ScaleTransform(($size/64.0),($size/64.0))
+        $outline = [System.Drawing.Drawing2D.GraphicsPath]::new()
+        $outline.AddArc(1,1,30,30,180,90)
+        $outline.AddArc(33,1,30,30,270,90)
+        $outline.AddArc(33,33,30,30,0,90)
+        $outline.AddArc(1,33,30,30,90,90)
+        $outline.CloseFigure()
+        $base = [System.Drawing.SolidBrush]::new([System.Drawing.ColorTranslator]::FromHtml('#5546D9'))
+        $mint = [System.Drawing.SolidBrush]::new([System.Drawing.ColorTranslator]::FromHtml('#9EF0DB'))
+        $g.FillPath($base,$outline)
+        $g.FillRectangle([System.Drawing.Brushes]::White,12,12,40,40)
+        $g.FillRectangle($base,16,16,14,32)
+        $g.FillRectangle($base,34,16,14,14)
+        $g.FillRectangle($mint,34,34,14,14)
+        $png = [System.IO.MemoryStream]::new()
+        $image.Save($png,[System.Drawing.Imaging.ImageFormat]::Png)
+        [void]$images.Add($png.ToArray())
+        $writer.Write([byte]($size%256))
+        $writer.Write([byte]($size%256))
+        $writer.Write([uint16]0)
+        $writer.Write([uint16]1)
+        $writer.Write([uint16]32)
+        $writer.Write([uint32]$png.Length)
+        $writer.Write([uint32]$offset)
+        $offset += $png.Length
+        $png.Dispose()
+        $base.Dispose()
+        $mint.Dispose()
+        $outline.Dispose()
+        $g.Dispose()
+        $image.Dispose()
+    }
+    foreach ($data in $images) { $writer.Write([byte[]]$data) }
+} finally { $writer.Dispose() }
