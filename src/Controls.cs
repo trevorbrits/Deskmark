@@ -19,7 +19,7 @@ namespace Deskmark
         Button WindowTool(string symbol,string description,Action action)
         {
             var label=new TextBlock { Text=symbol, FontSize=14, FontFamily=new FontFamily("Segoe MDL2 Assets"),
-                Foreground=Ink("#515972"),FontWeight=FontWeights.Normal };
+                Foreground=Ink(currentTheme.Muted),FontWeight=FontWeights.Normal };
             var button=new Button { Style=(Style)View.Resources["Plain"],Content=label,Width=32,Height=30,
                 ToolTip=description,Padding=new Thickness(0) };
             AutomationProperties.SetName(button,description);
@@ -142,8 +142,8 @@ namespace Deskmark
             var b=d.Work;
             double scale=Math.Min(116.0/b.W,102.0/b.H);
             double x=(122-b.W*scale)/2,y=(108-b.H*scale)/2;
-            Put(canvas,new Border {Width=b.W*scale+4,Height=b.H*scale+4,Background=Brushes.White,
-                BorderThickness=new Thickness(1),BorderBrush=Ink("#9FABC5"),CornerRadius=new CornerRadius(4)},x-2,y-2);
+            Put(canvas,new Border {Width=b.W*scale+4,Height=b.H*scale+4,Background=Ink(currentTheme.Card),
+                BorderThickness=new Thickness(1),BorderBrush=Ink(currentTheme.Muted),CornerRadius=new CornerRadius(4)},x-2,y-2);
             foreach(var app in new [] {MediaApp.YouTube,MediaApp.Discord}) {
                 var r=style==PairStyle.Maximized?d.Work:Media.Quick(d,app,style).Rect;
                 bool video=app==MediaApp.YouTube;

@@ -14,9 +14,6 @@ namespace Deskmark
 {
     sealed partial class Host : IDisposable
     {
-        [DllImport("user32")] static extern bool RegisterHotKey(IntPtr h,int id,uint modifiers,uint vk);
-        [DllImport("user32")] static extern bool UnregisterHotKey(IntPtr h,int id);
-
         const string RunKey=@"Software\Microsoft\Windows\CurrentVersion\Run";
         readonly string command="\""+Assembly.GetExecutingAssembly().Location+"\" --tray";
         readonly Library library;
@@ -25,7 +22,6 @@ namespace Deskmark
         readonly DispatcherTimer verify=new DispatcherTimer { Interval=TimeSpan.FromMilliseconds(550) };
         readonly Stopwatch clock=Stopwatch.StartNew();
         readonly RecoveryTimer recovery=new RecoveryTimer();
-        readonly HashSet<int> registered=new HashSet<int>();
         Forms.NotifyIcon tray;
         System.Drawing.Icon icon;
         IntPtr handle;
@@ -46,8 +42,12 @@ namespace Deskmark
             UI.Restore=(layout,slots)=>RestoreWithApps(layout,slots,false);
             UI.Place=PlaceOne;
             UI.Launch=QuickLaunch;
+            UI.LaunchApp=QuickLaunch;
             UI.UndoLast=Undo;
-            UI.ShortcutAvailable=i=>registered.Contains(i);
+            UI.Write=()=>library.Save(path);
+            UI.LibraryChanged=Bind;
+            UI.ToggleGame=ToggleGame;
+            gameTimer.Tick+=delegate { CheckGames(); };
             UI.StartsAtLogin=delegate {
                 using(var key=Registry.CurrentUser.OpenSubKey(RunKey))
                     return key!=null && (key.GetValue("Deskmark") as string)==command;
@@ -66,6 +66,7 @@ namespace Deskmark
         {
             var view=UI.View;
             handle=new WindowInteropHelper(view).EnsureHandle();
+            UI.Shortcuts.Attach(handle);
             HwndSource.FromHwnd(handle).AddHook(Messages);
             view.Activated+=delegate { if(!UI.DialogOpen && checkResult==null) Refresh(); };
             view.Closing+=(s,e)=>{
@@ -104,32 +105,31 @@ namespace Deskmark
             if(!disposed && !UI.DialogOpen) UI.SetLive(Desktop.Capture());
         }
 
-        void Unregister()
-        {
-            foreach(int i in registered) UnregisterHotKey(handle,i);
-            registered.Clear();
-        }
-
         void Bind()
         {
             if(tray==null) return;
-            Unregister();
+            UI.Shortcuts.Sync();
+            UpdateGaming();
             var menu=new Forms.ContextMenuStrip();
             menu.Items.Add("Open Deskmark",null,delegate { Show(); });
             menu.Items.Add("Open YouTube",null,delegate { QuickLaunch(MediaApp.YouTube); });
             menu.Items.Add("Open Discord",null,delegate { QuickLaunch(MediaApp.Discord); });
+            foreach(var app in library.Apps)
+                menu.Items.Add("Open "+app.Name.Replace("&","&&"),null,delegate { QuickLaunch(app); });
             if(library.Layouts.Count>0) menu.Items.Add(new Forms.ToolStripSeparator());
             foreach(var l in library.Layouts) {
                 int i=l.Shortcut;
-                if(library.Hotkeys && i>=1 && i<=9 && RegisterHotKey(handle,i,0x4003,(uint)(0x30+i)))
-                    registered.Add(i);
                 var item=new Forms.ToolStripMenuItem(l.Name.Replace("&","&&"));
-                if(registered.Contains(i)) item.ShortcutKeyDisplayString="Ctrl+Alt+"+i;
+                if(UI.Shortcuts.Active(i)==l) item.ShortcutKeyDisplayString=Chord.Name(i);
                 item.Click+=delegate { Switch(l); };
                 menu.Items.Add(item);
             }
             menu.Items.Add(new Forms.ToolStripSeparator());
             var back=menu.Items.Add("Undo restore",null,delegate { Undo(); });
+            var game=menu.Items.Add("Gaming mode…",null,delegate {
+                if(session!=null) EndGame(true);
+                else { Show(); if(!UI.DialogOpen) UI.GamingDialog(); }
+            });
             var auto=menu.Items.Add("Auto-restore",null,delegate {
                 library.Auto=!library.Auto;
                 Save();
@@ -137,6 +137,8 @@ namespace Deskmark
             }) as Forms.ToolStripMenuItem;
             menu.Opening+=delegate {
                 back.Enabled=undo!=null && !UI.DialogOpen;
+                game.Text=session==null?"Gaming mode…":"End gaming mode";
+                game.Enabled=!UI.DialogOpen && !launching;
                 auto.Checked=library.Auto;
             };
             menu.Items.Add(new Forms.ToolStripSeparator());
@@ -144,6 +146,7 @@ namespace Deskmark
                 exiting=true;
                 if(Application.Current!=null) Application.Current.Shutdown();
             });
+            if(library.DarkMode) new TrayColors(Theme.Find(library.ThemeName,true)).Apply(menu);
             var old=tray.ContextMenuStrip;
             tray.ContextMenuStrip=menu;
             if(old!=null) UI.View.Dispatcher.BeginInvoke(new Action(old.Dispose));
@@ -172,10 +175,14 @@ namespace Deskmark
             const int Power=0x218,DisplayChange=0x7e,HotKey=0x312;
             if(msg==DisplayChange || (msg==Power && (w.ToInt64()==18 || w.ToInt64()==7))) Signal();
             if(msg==Program.ShowMessage && msg!=0) UI.View.Dispatcher.BeginInvoke(new Action(Show));
-            if(msg==HotKey && registered.Contains((int)w)) {
+            if(msg==HotKey) {
                 handled=true;
-                var layout=library.Layouts.FirstOrDefault(a=>a.Shortcut==(int)w);
-                if(layout!=null) UI.View.Dispatcher.BeginInvoke(new Action(()=>Switch(layout)));
+                int id=unchecked((int)w.ToInt64());
+                var layout=UI.Shortcuts.Active(id);
+                if(layout!=null) UI.View.Dispatcher.BeginInvoke(new Action(()=>{
+                    if(disposed || UI.Shortcuts.Active(id)!=layout) return;
+                    if(!UI.RecordShortcut(id)) Switch(layout);
+                }));
             }
             return IntPtr.Zero;
         }
@@ -194,6 +201,7 @@ namespace Deskmark
 
         void Recover()
         {
+            if(session!=null) { CancelRecovery(); return; }
             if(UI.DialogOpen) return;
             var screens=Desktop.Displays();
             var key=string.Join(";",screens.Select(d=>d.Key+","+d.Id+","+d.Work.X+","+d.Work.Y+","+d.Work.W+","+d.Work.H));
@@ -247,13 +255,15 @@ namespace Deskmark
             Apply(pending,pending.Windows,false,false,layer,live);
         }
 
-        void Apply(Layout layout,List<Slot> slots,bool automatic,bool reversing,Layer layer=Layer.Keep,Layout direct=null)
+        void Apply(Layout layout,List<Slot> slots,bool automatic,bool reversing,Layer layer=Layer.Keep,Layout direct=null,bool gaming=false)
         {
             Finish();
             CancelRecovery();
             var now=direct??Desktop.Capture();
             if(automatic && library.Preferred(now.Displays)!=layout) { Signal(); return; }
             var plan=RestorePlan.Make(layout,slots,now,reversing);
+            if(gaming && !reversing && session.Rule!=null)
+                plan.Moves.RemoveAll(m=>session.Rule.Owns(QuickApp.ImagePath(m.Current)));
             int refused=plan.Moves.RemoveAll(m=>!Desktop.Place(m.Current,m.Target,m.From,m.To));
             if(plan.Moves.Count==0) {
                 string why=refused>0?"Windows blocked the move.":plan.MissingDisplay>0?
@@ -264,13 +274,17 @@ namespace Deskmark
             }
             string setup=Planner.Setup(now.Displays);
             var prior=library.Preferred(now.Displays);
-            if(!reversing) {
+            if(gaming && !reversing) {
+                session.Before=plan.Before(now);
+                session.Before.Name="Previous windows";
+            }
+            if(!gaming && !reversing) {
                 undo=plan.Before(now);
                 undoAnchor=direct==null?null:now.Windows.TakeWhile(w=>w!=undo.Windows[0]).LastOrDefault(w=>w.State!=Mode.Minimized);
                 previous=prior;
                 undoSetup=setup;
             }
-            UI.CanUndo(!reversing);
+            if(!gaming) UI.CanUndo(!reversing);
             if(direct!=null) Desktop.Order(plan.Moves[0].Current,layer,null,true);
             UI.Status(reversing?"Undoing restore…":"Restoring “"+layout.Name+"”…");
             bool retried=false;
@@ -295,11 +309,12 @@ namespace Deskmark
                     if(layer!=Layer.Front || top==null || top.Handle!=front[0].Current.Handle)
                         orderOk=Desktop.Order(front[0].Current,layer,null,false,layer==Layer.Front?top:null);
                 }
-                else if(reversing && undoAnchor!=null && front.Count==1)
+                else if(!gaming && reversing && undoAnchor!=null && front.Count==1)
                     orderOk=Desktop.Order(front[0].Current,Layer.Front,undoAnchor);
                 else {
                     // EnumWindows and saved slots both run from front to back.
-                    Slot above=null;
+                    Slot above=gaming && !reversing && session!=null && session.Rule!=null?
+                        after.Windows.FirstOrDefault(w=>session.Rule.Owns(QuickApp.ImagePath(w))):null;
                     foreach(var m in front) {
                         var top=above==null ? after.Windows.FirstOrDefault(w=>w.Device==m.To.Key && w.State!=Mode.Minimized) : null;
                         orderOk&=Desktop.Order(m.Current,Layer.Front,above,false,top);
@@ -318,7 +333,9 @@ namespace Deskmark
                 int placed=plan.Moves.Count(m=>Arrived(m,after));
                 int failed=refused+plan.Moves.Count-placed;
                 bool changed=false;
-                if(reversing) {
+                if(gaming) {
+                    // Game sessions have their own snapshot, independent of Undo and wake recovery.
+                } else if(reversing) {
                     if(placed>0 && setup==undoSetup && prior!=previous) {
                         if(previous!=null && library.Layouts.Contains(previous)) library.Remember(previous,now.Displays);
                         else library.Last.Remove(setup);
@@ -334,6 +351,7 @@ namespace Deskmark
                 UI.SetLive(after);
                 string summary=(reversing?"Undo":(automatic?"Auto-restored ":"Restored ")+layout.Name)+
                     "   ·   "+placed+" of "+slots.Count+" placed";
+                if(gaming) summary=(reversing?"Gaming mode ended":"Gaming mode · "+layout.Name)+"   ·   "+placed+" windows placed";
                 if(plan.MissingWindow>0) summary+="   ·   "+plan.MissingWindow+" unmatched";
                 if(plan.MissingDisplay>0) summary+="   ·   "+plan.MissingDisplay+" disconnected";
                 if(failed>0) summary+="   ·   "+failed+" unconfirmed";
@@ -352,8 +370,10 @@ namespace Deskmark
             if(disposed) return;
             Finish();
             disposed=true;
+            gameTimer.Stop();
+            if(deck!=null) deck.Dispose();
             CancelRecovery();
-            Unregister();
+            UI.Shortcuts.Detach();
             if(tray!=null) {
                 if(tray.ContextMenuStrip!=null) tray.ContextMenuStrip.Dispose();
                 tray.Visible=false;

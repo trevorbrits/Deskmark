@@ -52,7 +52,7 @@ namespace Deskmark
         static void RuntimeCheck(Layout initial,List<Display> screens,Slot probe)
         {
             string path=Path.GetFullPath("build/runtime-test.json");
-            var lib=new Library();
+            var lib=new Library {DarkMode=true,ThemeName="Mint"};
             var fixture=lib.Create("Deskmark test",new Layout { Displays=screens },initial.Windows);
             fixture.Shortcut=9;
             var other=screens.FirstOrDefault(d=>d.Key!=probe.Device)??screens[0];
@@ -63,6 +63,20 @@ namespace Deskmark
                 host.Start(false);
                 var view=host.UI.View;
                 Check(view.IsVisible,"host opens main window");
+                Click((System.Windows.Controls.Button)view.FindName("AddApp"));
+                var position=(System.Windows.Controls.ComboBox)view.FindName("AppPosition");
+                Pump(120);
+                position.IsDropDownOpen=true;
+                Pump(150);
+                var popup=(System.Windows.Controls.Primitives.Popup)position.Template.FindName("PART_Popup",position);
+                Check(popup.IsOpen && popup.Child.IsVisible && popup.Child.RenderSize.Width>=position.ActualWidth-3 &&
+                    position.ItemContainerGenerator.ContainerFromIndex(0)!=null,"themed position picker opens with choices");
+                var choice=(System.Windows.Controls.ComboBoxItem)position.ItemContainerGenerator.ContainerFromIndex(0);
+                Check(choice.Foreground.ToString()==view.Resources["Body"].ToString() &&
+                    ((System.Windows.Controls.Border)popup.Child).Background.ToString()==view.Resources["Card"].ToString(),
+                    "dark popup uses readable text on the matching card surface");
+                position.IsDropDownOpen=false;
+                Click((System.Windows.Controls.Button)view.FindName("Cancel"));
                 Click((System.Windows.Controls.Button)view.FindName("Settings"));
                 view.Close();
                 Pump(200);
@@ -86,7 +100,7 @@ namespace Deskmark
                 Pump(900);
                 Check(Desktop.Capture().Windows.Single(w=>w.Pid==probe.Pid).Rect.Equals(probe.Rect),
                     "manual restore through main window command");
-                if(host.UI.ShortcutAvailable(9)) {
+                if(host.UI.Shortcuts.Active(9)==fixture) {
                     Desktop.Place(probe,away,other,other);
                     Pump(450);
                     PostMessage(hwnd,0x312,new IntPtr(9),IntPtr.Zero);
@@ -97,6 +111,23 @@ namespace Deskmark
                 PostMessage(hwnd,Program.ShowMessage,IntPtr.Zero,IntPtr.Zero);
                 Pump(350);
                 Check(view.IsVisible,"second launch brings back the window");
+                var replacement=Chord.Of(7,0x83);
+                Check(host.UI.Shortcuts.Change(fixture,replacement)==null && host.UI.Shortcuts.Active(9)==null,
+                    "replace numbered binding on a live host");
+                host.UI.Open(fixture);
+                Click((System.Windows.Controls.Button)view.FindName("EditShortcut"));
+                PostMessage(hwnd,0x312,new IntPtr(replacement),IntPtr.Zero);
+                Pump(230);
+                Check(host.UI.DialogOpen && ((System.Windows.Controls.TextBlock)view.FindName("RecordedKeys")).Text.Contains("F20"),
+                    "registered shortcut in editor is captured instead of switching layout");
+                Click((System.Windows.Controls.Button)view.FindName("Cancel"));
+                view.Close();
+                Desktop.Place(probe,away,other,other);
+                Pump(470);
+                PostMessage(hwnd,0x312,new IntPtr(replacement),IntPtr.Zero);
+                Pump(1250);
+                Check(Desktop.Capture().Windows.Single(w=>w.Pid==probe.Pid).Rect.Equals(probe.Rect),
+                    "custom global shortcut message restores its assigned layout from the tray");
             }
         }
 
@@ -211,6 +242,7 @@ namespace Deskmark
                     Check(final.Rect.Equals(probe.Rect) && final.State==probe.State,"undo restores original position");
                     var fake=App(probe.Handle,"Different application");
                     Check(!Desktop.Place(fake,probe,initial.Displays[0],initial.Displays[0]),"refuse stale HWND");
+                    NativeGaming(final);
                     RuntimeCheck(initial,screens,probe);
                     CheckLayers(probe,Media.Destination(screens,""));
                 } finally {

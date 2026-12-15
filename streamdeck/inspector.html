@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Deskmark</title>
+<style>
+  :root{color-scheme:dark;font:13px "Segoe UI",sans-serif;color:#eee}
+  body{margin:12px 16px}
+  header{display:flex;align-items:center;gap:8px;font-weight:600;margin-bottom:12px}
+  header img{width:22px;border-radius:6px}
+  button,select{font:inherit;color:#fff;border:1px solid #606068;background:#3d3d43;border-radius:5px;padding:6px 9px}
+  button{margin-left:auto;cursor:pointer}
+  button:hover{background:#5546d9}
+  label{display:block;margin:6px 0;color:#ddd}
+  select{width:100%}
+  p{color:#ccc;line-height:1.5}
+  #status{color:#a9eadc}
+  #status.off{color:#ffbf8d}
+</style>
+<header><img alt="" src="icons/plugin.png">Deskmark <button id="refresh">Refresh</button></header>
+<div id="choice"><label for="target" id="label">Layout</label><select id="target" disabled></select></div>
+<p id="help"></p>
+<p id="status" role="status">Connecting to Deskmark…</p>
+<script>
+window.connectElgatoStreamDeckSocket=function(port,uuid,registration,info,actionInfo) {
+  const socket=new WebSocket("ws://127.0.0.1:"+port);
+  const key=JSON.parse(actionInfo);
+  const kind=key.action.split(".").pop();
+  const select=document.getElementById("target"), status=document.getElementById("status");
+  let settings=key.payload.settings||{}, timeout;
+  const send=(event,payload)=>socket.send(JSON.stringify({action:key.action,event,context:uuid,payload}));
+  const report=(text,error)=>{status.textContent=text;status.classList.toggle("off",!!error)};
+  const load=()=>{
+    if(socket.readyState!==1) return;
+    clearTimeout(timeout);
+    timeout=setTimeout(()=>report("Check that Deskmark is running, then click Refresh.",true),4200);
+    send("sendToPlugin",{request:"list"});
+  };
+  document.getElementById("choice").hidden=kind==="undo";
+  document.getElementById("label").textContent=kind==="launch"?"Application":"Layout";
+  document.getElementById("help").textContent={
+    layout:"Restore this layout, even if it has no keyboard shortcut.",
+    launch:"Use the monitor and position saved in Quick Launch.",
+    game:"Press once to start. Press again to end the active gaming session and return to your previous windows.",
+    undo:"Undo your last regular layout restore or window move."
+  }[kind];
+  document.getElementById("refresh").onclick=load;
+  socket.onopen=()=>{socket.send(JSON.stringify({event:registration,uuid}));load()};
+  socket.onmessage=e=>{
+    const message=JSON.parse(e.data);
+    if(message.event!=="sendToPropertyInspector")return;
+    clearTimeout(timeout);
+    const data=message.payload;
+    select.disabled=true;
+    if(!data || !data.ok){report("Start Deskmark, then click Refresh.",true);return}
+    report("Connected"+(data.active?" · Gaming mode active":""));
+    const list=(kind==="launch"?data.apps:data.layouts)||[];
+    select.replaceChildren(new Option("Choose…",""));
+    for(const item of list) select.add(new Option(item.name,item.id));
+    if(settings.id && !list.some(item=>item.id===settings.id)) report("Your selection was removed. Choose another.",true);
+    else if(settings.id) select.value=settings.id;
+    if(!list.length && kind!=="undo")report("Save a layout in Deskmark, then click Refresh.",true);
+    select.disabled=!list.length;
+  };
+  select.onchange=()=>{
+    settings={...settings,id:select.value};
+    send("setSettings",settings);
+    report(select.value?"Selection saved":"Choose a target",!select.value);
+  };
+  socket.onclose=()=>report("Stream Deck disconnected.",true);
+};
+</script>
+</html>

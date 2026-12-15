@@ -1,0 +1,2 @@
+88a36094f1110a4afb13d6412cb5f0900535e371fef52d86f50534145371e2cc  Deskmark.exe
+770545bc9d97c98ce1060016fda4f44b1a5d1b462a6237e779729316694cfb6b  io.github.trevorbrits.deskmark.streamDeckPlugin

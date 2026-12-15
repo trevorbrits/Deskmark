@@ -1,0 +1,53 @@
+{
+  "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+  "UUID": "io.github.trevorbrits.deskmark",
+  "Name": "Deskmark",
+  "Category": "Deskmark",
+  "CategoryIcon": "icons/layout",
+  "Description": "Switch saved window layouts, launch apps, start gaming sessions and undo window moves with Deskmark.",
+  "Author": "Deskmark",
+  "Version": "1.5.0.0",
+  "SDKVersion": 2,
+  "Icon": "icons/plugin",
+  "CodePath": "DeskmarkDeck.exe",
+  "OS": [{"Platform": "windows", "MinimumVersion": "10"}],
+  "Software": {"MinimumVersion": "6.6"},
+  "Actions": [
+    {
+      "Name": "Restore Layout",
+      "UUID": "io.github.trevorbrits.deskmark.layout",
+      "Icon": "icons/layout",
+      "Tooltip": "Restore a saved Deskmark layout.",
+      "Controllers": ["Keypad"],
+      "PropertyInspectorPath": "inspector.html",
+      "States": [{"Image": "icons/layout-key", "TitleAlignment": "bottom", "FontSize": 10}]
+    },
+    {
+      "Name": "Gaming Mode",
+      "UUID": "io.github.trevorbrits.deskmark.game",
+      "Icon": "icons/game",
+      "Tooltip": "Start a gaming layout or end the active session.",
+      "Controllers": ["Keypad"],
+      "PropertyInspectorPath": "inspector.html",
+      "States": [{"Image": "icons/game-key", "TitleAlignment": "bottom", "FontSize": 10}]
+    },
+    {
+      "Name": "Quick Launch",
+      "UUID": "io.github.trevorbrits.deskmark.launch",
+      "Icon": "icons/launch",
+      "Tooltip": "Open and place an app from Quick Launch.",
+      "Controllers": ["Keypad"],
+      "PropertyInspectorPath": "inspector.html",
+      "States": [{"Image": "icons/launch-key", "TitleAlignment": "bottom", "FontSize": 10}]
+    },
+    {
+      "Name": "Undo",
+      "UUID": "io.github.trevorbrits.deskmark.undo",
+      "Icon": "icons/undo",
+      "Tooltip": "Undo the last regular window move or layout restore.",
+      "Controllers": ["Keypad"],
+      "PropertyInspectorPath": "inspector.html",
+      "States": [{"Image": "icons/undo-key", "TitleAlignment": "bottom", "FontSize": 10}]
+    }
+  ]
+}

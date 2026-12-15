@@ -13,6 +13,11 @@ namespace Deskmark
         public Dictionary<string,string> Last=new Dictionary<string,string>();
         public bool Hotkeys=true;
         public bool Reopen=true;
+        public string ThemeName=Theme.All[0].Name;
+        public bool DarkMode;
+        public List<QuickApp> Apps=new List<QuickApp>();
+        public List<GameRule> Games=new List<GameRule>();
+        public bool DetectGames=true;
         public string LaunchDisplay="";
         public PairStyle PairStyle=PairStyle.Overlap;
         public Layout Create(string name, Layout live, IEnumerable<Slot> selection)
@@ -57,6 +62,7 @@ namespace Deskmark
         public void Forget(Layout l)
         {
             Layouts.Remove(l);
+            Games.RemoveAll(rule=>rule.LayoutId==l.Id);
             foreach(var key in Last.Where(pair=>pair.Value==l.Id).Select(pair=>pair.Key).ToList())
                 Last.Remove(key);
         }
@@ -85,6 +91,18 @@ namespace Deskmark
                     l.Windows.Any(w=>w==null || w.App==null || w.Title==null || w.Rect.W<=0 || w.Rect.H<=0 ||
                     !l.Displays.Any(d=>d.Key==w.Device))))
                 throw new InvalidDataException("Invalid layout data.");
+            lib.ThemeName=Theme.Find(lib.ThemeName).Name;
+            if(lib.Games==null) lib.Games=new List<GameRule>();
+            lib.Games.RemoveAll(r=>r==null || !lib.Layouts.Any(l=>l.Id==r.LayoutId) ||
+                (r.SteamId==0?string.IsNullOrWhiteSpace(r.File):
+                string.IsNullOrWhiteSpace(r.SteamName) || string.IsNullOrWhiteSpace(r.SteamFolder)));
+            if(lib.Apps==null) lib.Apps=new List<QuickApp>();
+            lib.Apps.RemoveAll(a=>a==null || string.IsNullOrWhiteSpace(a.Name) || string.IsNullOrWhiteSpace(a.File));
+            foreach(var app in lib.Apps) {
+                if(string.IsNullOrEmpty(app.Id)) app.Id=QuickApp.LegacyId(app.File,app.Name);
+                if(!Enum.IsDefined(typeof(Position),app.Position)) app.Position=Position.Center;
+                if(app.Monitor==null) app.Monitor="";
+            }
             return lib;
         }
 

@@ -11,10 +11,19 @@ namespace Deskmark
 {
     static partial class Tests
     {
+        // Offscreen WPF controls don't have a running layout dispatcher between clicks.
+        static void InvalidateTree(DependencyObject obj)
+        {
+            var element=obj as UIElement;
+            if(element!=null) { element.InvalidateMeasure(); element.InvalidateArrange(); }
+            for(int i=0;i<VisualTreeHelper.GetChildrenCount(obj);i++) InvalidateTree(VisualTreeHelper.GetChild(obj,i));
+        }
+
         static void Render(Shell shell,string file,int width,int height)
         {
             var control=(FrameworkElement)shell.View.Content;
             var size=new Size(width,height);
+            InvalidateTree(control);
             control.Measure(size);
             control.Arrange(new Rect(size));
             control.UpdateLayout();

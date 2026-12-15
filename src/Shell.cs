@@ -12,6 +12,8 @@ namespace Deskmark
 {
     sealed partial class Shell
     {
+        public readonly ShortcutManager Shortcuts;
+        public Action Write=delegate {}, LibraryChanged=delegate {};
         public Window View { get; private set; }
         public Action<Layout,List<Slot>> Restore=delegate {};
         public Action<Slot,Layer> Place=delegate {};
@@ -19,7 +21,6 @@ namespace Deskmark
         public Action Save=delegate {}, UndoLast=delegate {}, Refresh=delegate {};
         public Action<bool> SetStartup=delegate {};
         public Func<bool> StartsAtLogin=()=>false;
-        public Func<int,bool> ShortcutAvailable=i=>true;
         public bool DialogOpen { get { return Get<Border>("Shade").Visibility==Visibility.Visible; } }
         public void HideToTray()
         {
@@ -46,9 +47,13 @@ namespace Deskmark
         public Shell(Library library,Layout current)
         {
             this.library=library;
+            Shortcuts=new ShortcutManager(library);
+            Shortcuts.Write=()=>Write();
             live=current;
             using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Shell.xaml"))
                 View=(Window)XamlReader.Load(stream);
+            ApplyTheme(Theme.Find(library.ThemeName,library.DarkMode));
+            WireThemes();
             Btn("Close").Click+=delegate { View.Close(); };
             Btn("Minimize").Click+=delegate { View.WindowState=WindowState.Minimized; };
             Btn("Maximize").Click+=delegate {
@@ -67,6 +72,9 @@ namespace Deskmark
             Btn("Cancel").Click+=delegate { Dismiss(); };
             Btn("Confirm").Click+=delegate { Confirm(); };
             Btn("Settings").Click+=delegate { Settings(); };
+            WireShortcuts();
+            WireApps();
+            WireGaming();
             Btn("LaunchOptions").Click+=delegate { LaunchSettings(); };
             Btn("Destination").Click+=delegate { LaunchSettings(); };
             Btn("YouTube").Click+=delegate { Launch(MediaApp.YouTube); };
@@ -84,12 +92,18 @@ namespace Deskmark
             };
             Get<Canvas>("Map").SizeChanged+=delegate { DrawMap(); };
             Get<Grid>("Frame").SizeChanged+=(sender,e)=>{
+                Get<ScrollViewer>("LaunchScroll").MaxHeight=Math.Max(110,Math.Round(e.NewSize.Height*.6-240));
                 if((e.PreviousSize.Height<705)!=(e.NewSize.Height<705)) Monitors();
             };
             View.PreviewKeyDown+=delegate(object sender,KeyEventArgs e) {
                 if(DialogOpen) {
+                    if(new [] {"ShortcutKey","TargetMonitor","LayerChoice","PairStyle","RunningApps","AppMonitor","AppPosition","ManualLayout","GameRunning","GameLayout"}
+                        .Any(n=>Get<ComboBox>(n).IsDropDownOpen)) return;
+                    if(HandleShortcutKey(e)) { e.Handled=true; return; }
+                    if((e.Key==Key.Enter || e.Key==Key.Space) && Keyboard.FocusedElement is Button &&
+                        Keyboard.FocusedElement!=Btn("Recorder")) return;
                     if(e.Key==Key.Escape) Dismiss();
-                    else if(e.Key==Key.Enter && !new [] {"TargetMonitor","LayerChoice","PairStyle"}.Any(n=>Get<ComboBox>(n).IsDropDownOpen)) Confirm();
+                    else if(e.Key==Key.Enter) Confirm();
                     else return;
                 } else if(e.Key==Key.F5) Refresh();
                 else if(Keyboard.Modifiers==ModifierKeys.Control && e.Key==Key.Z) UndoLast();
@@ -144,6 +158,7 @@ namespace Deskmark
             Label("Heading").ToolTip=Label("Heading").Text;
             Label("Subtitle").Text=Info(l)+(saved==null ? "" : "   ·   Saved "+new DateTime(l.Saved,DateTimeKind.Utc).ToLocalTime().ToString("MMM d, h:mm tt"));
             Show(Btn("More"),saved!=null);
+            Show(Btn("EditShortcut"),saved!=null);
             Show(Btn("Refresh"),saved==null);
             Label("ActionIcon").Text=saved==null?"\uE74E":"\uE777";
             Monitors();
@@ -198,7 +213,12 @@ namespace Deskmark
         {
             if(saved==null) return;
             var menu=new ContextMenu { PlacementTarget=Btn("More"), Placement=System.Windows.Controls.Primitives.PlacementMode.Bottom };
+            foreach(var key in new [] {"Card","Line","Body","SelectedFill"}) menu.Resources[key]=View.Resources[key];
+            menu.Style=(Style)View.Resources["LayoutMenu"];
+            menu.Resources[typeof(MenuItem)]=View.Resources["LayoutCommand"];
             var rename=new MenuItem { Header="Rename layout" };
+            var shortcut=new MenuItem { Header="Edit shortcut…" };
+            shortcut.Click+=delegate { EditShortcut(saved); };
             rename.Click+=delegate {
                 Prompt("Rename layout","Choose a new name for this setup.","Rename",saved.Name,name=>{
                     var error=library.NameProblem(name,saved);
@@ -223,32 +243,51 @@ namespace Deskmark
                         return null;
                     });
             };
-            var remove=new MenuItem { Header="Delete layout",Foreground=Ink("#BC3444") };
+            var remove=new MenuItem { Header="Delete layout",Foreground=Ink(currentTheme.Error),Margin=new Thickness(0,3,0,0) };
             remove.Click+=delegate {
                 Prompt("Delete layout","Delete “"+saved.Name+"”? Your open windows will stay where they are.","Delete",null,name=>{
                     library.Forget(saved); Open(null); Persist("Layout deleted.");
                     return null;
                 });
             };
-            menu.Items.Add(rename); menu.Items.Add(update); menu.Items.Add(new Separator()); menu.Items.Add(remove);
+            menu.Items.Add(shortcut); menu.Items.Add(rename); menu.Items.Add(update); menu.Items.Add(remove);
             menu.IsOpen=true;
         }
 
         void Settings()
         {
+            Check("DarkMode").IsChecked=currentTheme.Dark;
+            ThemeChoices();
             Check("Reopen").IsChecked=library.Reopen;
             Check("Hotkeys").IsChecked=library.Hotkeys;
             Check("Startup").IsChecked=StartsAtLogin();
-            Prompt("Settings","Auto-restore uses the last layout saved or restored with each set of monitors. It waits for displays to settle after wake or reconnect.",
+            Prompt("Settings","Choose a theme to preview it across Deskmark.",
                 "Done",null,name=>{
                     bool startup=Check("Startup").IsChecked==true;
-                    if(startup!=StartsAtLogin()) {
-                        try { SetStartup(startup); }
-                        catch(Exception ex) { return "Could not change startup. "+ex.Message; }
+                    bool originalStartup=StartsAtLogin(), reopen=library.Reopen, hotkeys=library.Hotkeys;
+                    var originalTheme=library.ThemeName;
+                    bool originalMode=library.DarkMode;
+                    try {
+                        if(startup!=originalStartup) SetStartup(startup);
+                        library.Reopen=Check("Reopen").IsChecked==true;
+                        library.Hotkeys=Check("Hotkeys").IsChecked==true;
+                        library.ThemeName=currentTheme.Name;
+                        library.DarkMode=currentTheme.Dark;
+                        Write();
+                    } catch(Exception ex) {
+                        library.ThemeName=originalTheme;
+                        library.DarkMode=originalMode;
+                        library.Reopen=reopen;
+                        library.Hotkeys=hotkeys;
+                        if(startup!=originalStartup) {
+                            try { SetStartup(originalStartup); }
+                            catch(Exception) { return "Could not save settings. Check the sign-in startup setting."; }
+                        }
+                        return "Could not save settings. "+ex.Message;
                     }
-                    library.Reopen=Check("Reopen").IsChecked==true;
-                    library.Hotkeys=Check("Hotkeys").IsChecked==true;
-                    Persist("Preferences saved.");
+                    LibraryChanged();
+                    Sidebar();
+                    Status("Preferences saved.");
                     return null;
                 },true);
         }
@@ -256,11 +295,27 @@ namespace Deskmark
         void Prompt(string title,string detail,string action,string initial,Func<string,string> onAccept,bool settings=false)
         {
             accept=onAccept;
+            Get<ScrollViewer>("DialogScroll").ScrollToTop();
             Label("Prompt").Text=title;
             Label("Detail").Text=detail;
             Label("Problem").Text="";
             Btn("Confirm").Content=action;
-            Btn("Confirm").Background=Ink(action=="Delete"?"#C2384C":"#5546D9");
+            Btn("Confirm").IsEnabled=true;
+            Show(Get<StackPanel>("ShortcutPanel"),false);
+            Show(Get<StackPanel>("AppEditor"),false);
+            Show(Get<StackPanel>("GamePanel"),false);
+            Show(Get<StackPanel>("GameEditor"),false);
+            Show(Get<StackPanel>("DeckPanel"),false);
+            Show(Btn("RemoveGame"),false);
+            Show(Btn("Cancel"),true);
+            Show(Btn("RemoveApp"),false);
+            if(action=="Delete" || action=="Remove") {
+                Btn("Confirm").Background=Ink("#B22640");
+                Btn("Confirm").Foreground=Brushes.White;
+            } else {
+                Btn("Confirm").ClearValue(Control.BackgroundProperty);
+                Btn("Confirm").ClearValue(Control.ForegroundProperty);
+            }
             Show(Get<Border>("Input"),initial!=null);
             Show(Get<StackPanel>("Placement"),false);
             Show(Get<StackPanel>("Preferences"),settings);
@@ -274,17 +329,25 @@ namespace Deskmark
 
         void Dismiss()
         {
+            steamRequest++;
             Show(Get<Border>("Shade"),false);
             Get<Grid>("Page").IsEnabled=true;
+            var committed=Theme.Find(library.ThemeName,library.DarkMode);
+            if(currentTheme!=committed) { ApplyTheme(committed); Render(); }
             accept=null;
+            editingApp=null;
+            editingShortcut=null;
             Btn("Primary").Focus();
         }
 
         void Confirm()
         {
-            if(accept==null) return;
+            if(accept==null || !Btn("Confirm").IsEnabled) return;
             string error=accept(Get<TextBox>("NameBox").Text);
-            if(error!=null) Label("Problem").Text=error;
+            if(error!=null) {
+                Label("Problem").Text=error;
+                Get<ScrollViewer>("DialogScroll").ScrollToEnd();
+            }
             else Dismiss();
         }
     }

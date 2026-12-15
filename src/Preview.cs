@@ -27,6 +27,9 @@ namespace Deskmark
         static readonly string[] Strong={ "#5A4AD9","#0A877E","#C16B2C","#A44277","#2679BD" };
         static readonly string[] Pale={ "#ECEAFF","#DDF6F0","#FFF0DA","#F9E5F1","#E3F2FF" };
         static readonly string[] Mid={ "#BFB9F7","#8FDFCF","#F2C392","#E6A9CD","#98CEF7" };
+        static readonly string[] NightEdge={ "#A99DFF","#5CDAC3","#FFB672","#F89AC9","#7FC5FF" };
+        static readonly string[] NightPanel={ "#302C51","#183B3C","#442F25","#472739","#1F354F" };
+        static readonly string[] NightTile={ "#524C86","#225E59","#704624","#6B3653","#2B5377" };
         int ColorIndex(Display d) { return Math.Max(0,Showing.Displays.IndexOf(d))%Strong.Length; }
 
         static TextBlock Text(string content,double size,string color,bool bold=false)
@@ -47,19 +50,21 @@ namespace Deskmark
         {
             return new Button { Padding=new Thickness(11,8,10,8), Margin=new Thickness(0,1,0,1),
                 Style=(Style)View.Resources["Plain"], HorizontalContentAlignment=HorizontalAlignment.Stretch,
-                Content=content,Background=selected?Ink("#E8E7FF"):Brushes.Transparent };
+                Content=content,Background=selected?Ink(currentTheme.Selected):Brushes.Transparent };
         }
 
         void Sidebar()
         {
+            GameStatus(activeGame);
+            AppButtons();
             var destination=Media.Destination(live.Displays,library.LaunchDisplay);
             var hint=destination==null?"Select a monitor":destination.Label+"   ·   "+PairNames[(int)library.PairStyle];
             Label("LaunchHint").Text=hint;
             Btn("Destination").ToolTip="Configure quick launch";
             Btn("YouTube").ToolTip="Open YouTube   ·   "+hint;
             Btn("Discord").ToolTip="Open Discord   ·   "+hint;
-            Btn("Current").Background=saved==null?Ink("#E8E7FF"):Brushes.Transparent;
-            Btn("Current").Foreground=Ink(saved==null?"#4C3EC3":"#454D62");
+            Btn("Current").Background=saved==null?Ink(currentTheme.Selected):Brushes.Transparent;
+            Btn("Current").Foreground=Ink(saved==null?currentTheme.Deep:currentTheme.Body);
             Check("Auto").IsChecked=library.Auto;
             var preferred=library.Preferred(live.Displays);
             Label("AutoInfo").Text=!library.Auto?"Paused":preferred==null?"Save a layout for this monitor setup.":"After wake or reconnect\n"+preferred.Name;
@@ -71,7 +76,7 @@ namespace Deskmark
             foreach(var l in library.Layouts) {
                 bool selected=saved==l;
                 var body=new DockPanel();
-                var glyph=Text("\uE8A9",16,selected?"#5448C9":"#747C91");
+                var glyph=Text("\uE8A9",16,selected?currentTheme.Deep:currentTheme.Muted);
                 glyph.FontFamily=new FontFamily("Segoe MDL2 Assets");
                 AddDocked(body,glyph,Dock.Left,28);
                 if(l==preferred && library.Auto) {
@@ -79,11 +84,8 @@ namespace Deskmark
                     AddDocked(body,dot,Dock.Right,7);
                 }
                 var stack=new StackPanel { Margin=new Thickness(0,0,4,0) };
-                stack.Children.Add(Text(l.Name,14,selected?"#463AB6":"#30384C",true));
-                bool hotkey=l.Shortcut>0 && library.Hotkeys;
-                string shortcutText=hotkey?(ShortcutAvailable(l.Shortcut)?"Ctrl + Alt + "+l.Shortcut:"Shortcut in use"):Quantity(l.Windows.Count,"window");
-                var keys=Text(shortcutText,12,"#737A91"); keys.Margin=new Thickness(0,2,0,0);
-                stack.Children.Add(keys);
+                stack.Children.Add(Text(l.Name,14,selected?currentTheme.Deep:currentTheme.Body,true));
+                stack.Children.Add(ShortcutLink(l));
                 body.Children.Add(stack);
                 var entry=Option(selected,body);
                 entry.ToolTip=l.Name+"   ·   "+Info(l);
@@ -105,11 +107,11 @@ namespace Deskmark
             var panel=Get<StackPanel>("MonitorList");
             panel.Children.Clear();
             var line=new DockPanel();
-            var symbol=Text("\uE7F4",16,scope==null?"#5346C8":"#616B84");
+            var symbol=Text("\uE7F4",16,scope==null?currentTheme.Deep:currentTheme.Muted);
             symbol.FontFamily=new FontFamily("Segoe MDL2 Assets");
             symbol.Margin=new Thickness(4,0,0,0);
             AddDocked(line,symbol,Dock.Left,33);
-            line.Children.Add(Text("All monitors",14,scope==null?"#493FBD":"#272F44",true));
+            line.Children.Add(Text("All monitors",14,scope==null?currentTheme.Deep:currentTheme.Body,true));
             var all=Option(scope==null,line);
             bool compact=Get<Grid>("Frame").ActualHeight<705;
             int padding=compact?5:10;
@@ -123,9 +125,9 @@ namespace Deskmark
                 badge.Margin=new Thickness(0,0,11,0);
                 DockPanel.SetDock(badge,Dock.Left); body.Children.Add(badge);
                 var stack=new StackPanel();
-                stack.Children.Add(Text(d.Label,13,"#273048",true));
+                stack.Children.Add(Text(d.Label,13,currentTheme.Body,true));
                 bool connected=map.ContainsKey(d.Key);
-                stack.Children.Add(Text(connected ? d.Bounds.W+" × "+d.Bounds.H : "Disconnected",12,connected?"#697288":"#B35B2A"));
+                stack.Children.Add(Text(connected ? d.Bounds.W+" × "+d.Bounds.H : "Disconnected",12,connected?currentTheme.Muted:currentTheme.Warning));
                 body.Children.Add(stack);
                 var button=Option(scope==d,body);
                 if(compact) button.Padding=new Thickness(10,2,10,2);
@@ -167,9 +169,9 @@ namespace Deskmark
             }
             if(source!=null) return new Image {Source=source,Height=size,Width=size};
             int index=w.App.Length==0 ? 0 : char.ToUpperInvariant(w.App[0])%Strong.Length;
-            var text=Text(w.App.Length==0?"?":w.App.Substring(0,1).ToUpperInvariant(),size*0.58,Strong[index],true);
+            var text=Text(w.App.Length==0?"?":w.App.Substring(0,1).ToUpperInvariant(),size*0.58,currentTheme.Dark?NightEdge[index]:Strong[index],true);
             text.HorizontalAlignment=HorizontalAlignment.Center;
-            return new Border {Width=size,Height=size,Background=Ink(Pale[index]),CornerRadius=new CornerRadius(5),Child=text};
+            return new Border {Width=size,Height=size,Background=Ink(currentTheme.Dark?NightPanel[index]:Pale[index]),CornerRadius=new CornerRadius(5),Child=text};
         }
 
         static string Name(Slot w)
@@ -201,7 +203,7 @@ namespace Deskmark
                 controls.Children.Add(WindowTool("\uE74B","Send to back",()=>ChangeLayer(w,Layer.Back)));
                 controls.Children.Add(WindowTool("\uE712","Move and resize",()=>MoveDialog(w)));
                 AddDocked(grid,controls,Dock.Right,104);
-                var size=Text(w.State==Mode.Normal ? w.Rect.W+" × "+w.Rect.H : w.State.ToString(),13,"#666F85");
+                var size=Text(w.State==Mode.Normal ? w.Rect.W+" × "+w.Rect.H : w.State.ToString(),13,currentTheme.Muted);
                 size.TextAlignment=TextAlignment.Center;
                 AddDocked(grid,size,Dock.Right,94);
                 var d=Showing.Displays.First(m=>m.Key==w.Device);
@@ -209,10 +211,10 @@ namespace Deskmark
                 var app=new DockPanel();
                 var icon=Icon(w,22); icon.Margin=new Thickness(0,0,9,0);
                 app.Children.Add(icon);
-                var name=Text(Name(w),13,"#2D3447",true); name.Margin=new Thickness(0,0,8,0);
+                var name=Text(Name(w),13,currentTheme.Body,true); name.Margin=new Thickness(0,0,8,0);
                 app.Children.Add(name);
                 AddDocked(grid,app,Dock.Left,130);
-                grid.Children.Add(Text(w.Title,13,"#606A81"));
+                grid.Children.Add(Text(w.Title,13,currentTheme.Muted));
                 var box=new CheckBox { Style=(Style)View.Resources["Row"], Content=grid, Padding=new Thickness(8,6,8,6),
                     IsChecked=!excluded.Contains(w),ToolTip=w.Title };
                 box.Checked+=delegate { excluded.Remove(w); Selection(); };
@@ -244,7 +246,8 @@ namespace Deskmark
                 double dw=Math.Max(10,b.W*scale-6), dh=Math.Max(10,b.H*scale-6);
                 int color=ColorIndex(d);
                 var screen=new Canvas { ClipToBounds=true };
-                var edge=new Border { Background=Ink(Pale[color]), BorderBrush=Ink(Strong[color]),
+                var panelColor=Ink(currentTheme.Dark?NightPanel[color]:Pale[color]);
+                var edge=new Border { Background=panelColor, BorderBrush=Ink(currentTheme.Dark?NightEdge[color]:Strong[color]),
                     BorderThickness=new Thickness(scope==d?3:1.7),CornerRadius=new CornerRadius(7),Padding=new Thickness(3),
                     Child=screen,Width=dw,Height=dh,Cursor=Cursors.Hand,Opacity=scope==null || d==scope?1:.38,
                     ToolTip=d.Label+"   ·   "+b.W+" × "+b.H };
@@ -257,11 +260,11 @@ namespace Deskmark
                     double x=Math.Max(0,(r.X-d.Work.X)*sx),y=Math.Max(0,(r.Y-d.Work.Y)*sy);
                     double ww=Math.Min(dw-10,(r.X+r.W-d.Work.X)*sx)-x-2, hh=Math.Min(dh-10,(r.Y+r.H-d.Work.Y)*sy)-y-2;
                     if(ww<6 || hh<6) continue;
-                    var tile=new Border { Background=Ink(Mid[color]),Width=ww,Height=hh,CornerRadius=new CornerRadius(3),
-                        BorderBrush=Ink(Pale[color]),BorderThickness=new Thickness(0.6),ToolTip=Name(w)+"   ·   "+w.Title };
+                    var tile=new Border { Background=Ink(currentTheme.Dark?NightTile[color]:Mid[color]),Width=ww,Height=hh,CornerRadius=new CornerRadius(3),
+                        BorderBrush=panelColor,BorderThickness=new Thickness(0.6),ToolTip=Name(w)+"   ·   "+w.Title };
                     var kind=Media.Kind(w);
                     if(kind!=MediaApp.None) {
-                        tile.Background=Ink(kind==MediaApp.YouTube?"#FFCDD2":"#B6BCFA");
+                        tile.Background=Ink(kind==MediaApp.YouTube?(currentTheme.Dark?"#763846":"#FFCDD2"):(currentTheme.Dark?"#393E79":"#B6BCFA"));
                         tile.BorderBrush=Ink(kind==MediaApp.YouTube?"#F3818B":"#939AEF");
                     }
                     if(ww>25 && hh>22) {

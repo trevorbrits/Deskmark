@@ -7,7 +7,7 @@ namespace Deskmark
 {
     public enum PairStyle { Overlap,Stacked,SideBySide,Maximized,Centered }
     enum MediaApp { None,YouTube,Discord }
-    enum Position { Keep,Upper,Lower,Top,Bottom,Left,Right,Center,Maximize }
+    public enum Position { Keep,Upper,Lower,Top,Bottom,Left,Right,Center,Maximize }
     enum Layer { Keep,Front,Back }
 
     static class Media

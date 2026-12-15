@@ -8,7 +8,7 @@ using System.Windows;
 [assembly: System.Reflection.AssemblyTitle("Deskmark")]
 [assembly: System.Reflection.AssemblyProduct("Deskmark")]
 [assembly: System.Reflection.AssemblyDescription("Save and restore multi-monitor window layouts")]
-[assembly: System.Reflection.AssemblyVersion("1.1.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.6.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 
 namespace Deskmark
@@ -37,6 +37,7 @@ namespace Deskmark
                     using(var host=new Host(Library.Load(path),path)) {
                         app.MainWindow=host.UI.View;
                         host.Start(background);
+                        host.ConnectDeck();
                         return app.Run();
                     }
                 }

@@ -2,23 +2,83 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         Title="Deskmark" Width="1060" Height="750" MinWidth="820" MinHeight="580"
-        WindowStartupLocation="CenterScreen" Background="White" FontFamily="Segoe UI"
-        FontSize="14" Foreground="#202638" TextOptions.TextFormattingMode="Display" UseLayoutRounding="True">
+        WindowStartupLocation="CenterScreen" Background="{DynamicResource Paper}" FontFamily="Segoe UI"
+        FontSize="14" Foreground="{DynamicResource Body}" TextOptions.TextFormattingMode="Display" UseLayoutRounding="True">
   <shell:WindowChrome.WindowChrome>
     <shell:WindowChrome CaptionHeight="34" ResizeBorderThickness="6" GlassFrameThickness="0"
                         CornerRadius="0" UseAeroCaptionButtons="False"/>
   </shell:WindowChrome.WindowChrome>
   <Window.Resources>
-    <SolidColorBrush x:Key="Accent" Color="#5546D9"/>
-    <SolidColorBrush x:Key="Muted" Color="#687086"/>
-    <SolidColorBrush x:Key="Line" Color="#E4E7EF"/>
+    <Style x:Key="PageScroll" TargetType="RepeatButton">
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Template">
+        <Setter.Value><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate></Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="ScrollBar">
+      <Style.Triggers>
+        <Trigger Property="Orientation" Value="Vertical">
+          <Setter Property="Width" Value="13"/>
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="ScrollBar">
+                <Track Name="PART_Track" IsDirectionReversed="True" Orientation="Vertical">
+                  <Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource PageScroll}" Command="ScrollBar.PageUpCommand"/></Track.DecreaseRepeatButton>
+                  <Track.Thumb>
+                    <Thumb>
+                      <Thumb.Template>
+                        <ControlTemplate TargetType="Thumb">
+                          <Border Background="Transparent" Padding="4,1,2,1">
+                            <Border Name="Handle" Background="{DynamicResource Muted}" CornerRadius="4" Opacity=".5"/>
+                          </Border>
+                          <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Handle" Property="Opacity" Value="1"/></Trigger>
+                          </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                      </Thumb.Template>
+                    </Thumb>
+                  </Track.Thumb>
+                  <Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource PageScroll}" Command="ScrollBar.PageDownCommand"/></Track.IncreaseRepeatButton>
+                </Track>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="LayoutMenu" TargetType="ContextMenu">
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ContextMenu">
+            <Border Background="{DynamicResource Card}" BorderBrush="{DynamicResource Line}" BorderThickness="1" Padding="4" CornerRadius="8">
+              <ItemsPresenter/>
+            </Border>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="LayoutCommand" TargetType="MenuItem">
+      <Setter Property="Foreground" Value="{DynamicResource Body}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="MenuItem">
+            <Border Name="Entry" Background="Transparent" Padding="12,7" CornerRadius="5">
+              <ContentPresenter ContentSource="Header"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Entry" Property="Background" Value="{DynamicResource SelectedFill}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <Style TargetType="Button">
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Padding" Value="13,8"/>
       <Setter Property="BorderThickness" Value="1"/>
-      <Setter Property="BorderBrush" Value="#DDE0EA"/>
-      <Setter Property="Background" Value="White"/>
-      <Setter Property="Foreground" Value="#343B50"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
+      <Setter Property="Background" Value="{DynamicResource Card}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Body}"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="Template">
         <Setter.Value>
@@ -31,9 +91,9 @@
                 HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" RecognizesAccessKey="False"/>
             </Grid>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Wash" Property="Background" Value="#0C29316D"/></Trigger>
-              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Wash" Property="Background" Value="#1D192354"/></Trigger>
-              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Base" Property="BorderBrush" Value="#8273F8"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Wash" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Wash" Property="Background" Value="{DynamicResource Pressed}"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Base" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
               <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".46"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -50,7 +110,7 @@
       <Setter Property="FontWeight" Value="Normal"/><Setter Property="FontSize" Value="10"/>
     </Style>
     <Style x:Key="Major" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-      <Setter Property="Foreground" Value="White"/><Setter Property="Background" Value="{StaticResource Accent}"/>
+      <Setter Property="Foreground" Value="{DynamicResource OnAccent}"/><Setter Property="Background" Value="{DynamicResource Accent}"/>
       <Setter Property="Padding" Value="17,10"/><Setter Property="BorderThickness" Value="0"/>
     </Style>
     <Style x:Key="Glyph" TargetType="TextBlock">
@@ -58,17 +118,94 @@
       <Setter Property="FontWeight" Value="Normal"/><Setter Property="VerticalAlignment" Value="Center"/>
       <Setter Property="FontSize" Value="16"/>
     </Style>
+    <Style x:Key="Choice" TargetType="ComboBoxItem">
+      <Setter Property="Foreground" Value="{DynamicResource Body}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ComboBoxItem">
+            <Border Name="Option" Padding="9,5" Background="Transparent" CornerRadius="4">
+              <ContentPresenter/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsSelected" Value="True"><Setter TargetName="Option" Property="Background" Value="{DynamicResource CanvasColor}"/></Trigger>
+              <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Option" Property="Background" Value="{DynamicResource SelectedFill}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="ComboBox">
+      <Setter Property="ItemContainerStyle" Value="{StaticResource Choice}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Body}"/>
+      <Setter Property="Background" Value="{DynamicResource Paper}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ComboBox">
+            <Grid>
+              <Border Name="Field" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                      BorderThickness="1" CornerRadius="7" Padding="{TemplateBinding Padding}">
+                <DockPanel>
+                  <Path DockPanel.Dock="Right" Margin="8,0,4,0" VerticalAlignment="Center" Data="M 0,0 L 4,4 L 8,0"
+                        Stroke="{DynamicResource Muted}" StrokeThickness="1.4" StrokeLineJoin="Round"/>
+                  <ContentPresenter Content="{TemplateBinding SelectionBoxItem}" VerticalAlignment="Center"
+                     ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"/>
+                </DockPanel>
+              </Border>
+              <ToggleButton Focusable="False" ClickMode="Press" Cursor="Hand"
+                    IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                <ToggleButton.Template>
+                  <ControlTemplate TargetType="ToggleButton"><Border Background="Transparent"/></ControlTemplate>
+                </ToggleButton.Template>
+              </ToggleButton>
+              <Popup Name="PART_Popup" Placement="Bottom" Focusable="False" AllowsTransparency="True"
+                     IsOpen="{TemplateBinding IsDropDownOpen}" PlacementTarget="{Binding ElementName=Field}">
+                <Border Background="{DynamicResource Card}" BorderBrush="{DynamicResource Line}" BorderThickness="1" Padding="4" CornerRadius="7"
+                        MinWidth="{Binding ActualWidth, ElementName=Field}" MaxHeight="{TemplateBinding MaxDropDownHeight}">
+                  <ScrollViewer VerticalScrollBarVisibility="Auto" CanContentScroll="True">
+                    <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
+                  </ScrollViewer>
+                </Border>
+              </Popup>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Field" Property="BorderBrush" Value="{DynamicResource Muted}"/></Trigger>
+              <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Field" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".5"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="AppField" TargetType="TextBox">
+      <Setter Property="CaretBrush" Value="{DynamicResource Body}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Body}"/>
+      <Setter Property="Background" Value="{DynamicResource Paper}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TextBox">
+            <Border Name="Field" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="7">
+              <ScrollViewer Name="PART_ContentHost" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Field" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <Style x:Key="Switch" TargetType="CheckBox">
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="CheckBox">
-            <Border Name="Track" Background="#ABB2C3" CornerRadius="11" Width="36" Height="20" Padding="3">
+            <Border Name="Track" Background="{DynamicResource OffTrack}" CornerRadius="11" Width="36" Height="20" Padding="3">
               <Ellipse Name="Dot" Width="14" Height="14" Fill="White" HorizontalAlignment="Left"/>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="Track" Property="Background" Value="#5546D9"/>
+                <Setter TargetName="Track" Property="Background" Value="{DynamicResource Accent}"/>
+                <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource OnAccent}"/>
                 <Setter TargetName="Dot" Property="HorizontalAlignment" Value="Right"/>
               </Trigger>
             </ControlTemplate.Triggers>
@@ -77,30 +214,30 @@
       </Setter>
     </Style>
     <Style x:Key="Row" TargetType="CheckBox">
-      <Setter Property="Foreground" Value="#272E41"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Foreground" Value="{DynamicResource Body}"/><Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="CheckBox">
             <Border Name="RowBg" Background="Transparent" Padding="{TemplateBinding Padding}" CornerRadius="6">
               <DockPanel>
                 <Border Name="Tick" Margin="0,0,14,0" Height="17" Width="17" BorderThickness="1"
-                  BorderBrush="#ACB3C4" CornerRadius="4" Background="White">
-                  <Path Name="Mark" Data="M 3,7 L 6,10 L 12,4" Stroke="White" StrokeThickness="1.7"
+                  BorderBrush="#ACB3C4" CornerRadius="4" Background="{DynamicResource Card}">
+                  <Path Name="Mark" Data="M 3,7 L 6,10 L 12,4" Stroke="{DynamicResource OnAccent}" StrokeThickness="1.7"
                     StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="Hidden"/>
                 </Border>
                 <ContentPresenter VerticalAlignment="Center"/>
               </DockPanel>
             </Border>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="RowBg" Property="Background" Value="#F6F7FB"/></Trigger>
-              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="RowBg" Property="Background" Value="#EFF0FF"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="RowBg" Property="Background" Value="{DynamicResource CanvasColor}"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="RowBg" Property="Background" Value="{DynamicResource SelectedFill}"/></Trigger>
               <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="Tick" Property="Background" Value="{StaticResource Accent}"/>
-                <Setter TargetName="Tick" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                <Setter TargetName="Tick" Property="Background" Value="{DynamicResource Accent}"/>
+                <Setter TargetName="Tick" Property="BorderBrush" Value="{DynamicResource Accent}"/>
                 <Setter TargetName="Mark" Property="Visibility" Value="Visible"/>
               </Trigger>
               <Trigger Property="IsChecked" Value="{x:Null}">
-                <Setter TargetName="Tick" Property="Background" Value="{StaticResource Accent}"/>
+                <Setter TargetName="Tick" Property="Background" Value="{DynamicResource Accent}"/>
                 <Setter TargetName="Mark" Property="Data" Value="M 3,7 L 12,7"/>
                 <Setter TargetName="Mark" Property="Visibility" Value="Visible"/>
               </Trigger>
@@ -111,18 +248,18 @@
     </Style>
   </Window.Resources>
 
-  <Grid Name="Frame" Background="White">
+  <Grid Name="Frame" Background="{DynamicResource Paper}">
     <Grid Name="Page">
       <Grid.ColumnDefinitions><ColumnDefinition Width="222"/><ColumnDefinition/></Grid.ColumnDefinitions>
-      <Border Background="#F6F7FB" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
+      <Border Background="{DynamicResource Rail}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,1,0">
         <DockPanel Margin="14,0">
           <StackPanel DockPanel.Dock="Top">
             <StackPanel Orientation="Horizontal" Margin="10,23,0,21">
-              <Border Height="33" Width="33" Background="{StaticResource Accent}" CornerRadius="9">
+              <Border Height="33" Width="33" Background="{DynamicResource Accent}" CornerRadius="9">
                 <Grid>
-                  <Rectangle Stroke="White" StrokeThickness="2" RadiusX="2" RadiusY="2" Margin="7,7,7,7"/>
-                  <Path Data="M 16,8 L 16,25 M 16,16 L 25,16" Stroke="White" StrokeThickness="2"/>
-                  <Rectangle Fill="#9EF0DB" RadiusX="1.5" RadiusY="1.5" Margin="18,18,9,9"/>
+                  <Rectangle Stroke="{DynamicResource OnAccent}" StrokeThickness="2" RadiusX="2" RadiusY="2" Margin="7,7,7,7"/>
+                  <Path Data="M 16,8 L 16,25 M 16,16 L 25,16" Stroke="{DynamicResource OnAccent}" StrokeThickness="2"/>
+                  <Rectangle Fill="{DynamicResource LogoTile}" RadiusX="1.5" RadiusY="1.5" Margin="18,18,9,9"/>
                 </Grid>
               </Border>
               <TextBlock Text="Deskmark" FontWeight="Bold" FontSize="21" VerticalAlignment="Center" Margin="10,0,0,2"/>
@@ -134,14 +271,19 @@
               </StackPanel>
             </Button>
             <DockPanel Margin="12,19,5,6">
-              <Button Name="LaunchOptions" DockPanel.Dock="Right" ToolTip="Set monitor and arrangement" Style="{StaticResource Plain}" Padding="7,4">
+              <Button Name="AddApp" DockPanel.Dock="Right" ToolTip="Add an application" AutomationProperties.Name="Add application" Style="{StaticResource Plain}" Padding="7,5" Foreground="{DynamicResource Accent}">
+                <TextBlock Style="{StaticResource Glyph}" FontSize="15" Text="&#xE710;"/>
+              </Button>
+              <Button Name="LaunchOptions" DockPanel.Dock="Right" ToolTip="Set YouTube and Discord placement" Style="{StaticResource Plain}" Padding="7,4">
                 <TextBlock Style="{StaticResource Glyph}" FontSize="15" Text="&#xE713;"/>
               </Button>
-              <TextBlock Text="QUICK LAUNCH" VerticalAlignment="Center" FontWeight="Bold" FontSize="11" Foreground="{StaticResource Muted}"/>
+              <TextBlock Text="QUICK LAUNCH" VerticalAlignment="Center" FontWeight="Bold" FontSize="11" Foreground="{DynamicResource Muted}"/>
             </DockPanel>
+            <ScrollViewer Name="LaunchScroll" MaxHeight="250" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel>
             <Button Name="YouTube" Style="{StaticResource Plain}" Padding="11,8" HorizontalContentAlignment="Stretch">
               <DockPanel>
-                <TextBlock DockPanel.Dock="Right" Style="{StaticResource Glyph}" FontSize="11" Foreground="#747C91" Text="&#xE8A7;"/>
+                <TextBlock DockPanel.Dock="Right" Style="{StaticResource Glyph}" FontSize="11" Foreground="{DynamicResource Muted}" Text="&#xE8A7;"/>
                 <Border Width="21" Height="15" CornerRadius="4" Background="#E52637" Margin="0,0,10,0">
                   <Path Data="M 8,4 L 14,7.5 L 8,11 Z" Fill="White"/>
                 </Border>
@@ -150,7 +292,7 @@
             </Button>
             <Button Name="Discord" Style="{StaticResource Plain}" Padding="11,8" HorizontalContentAlignment="Stretch">
               <DockPanel>
-                <TextBlock DockPanel.Dock="Right" Style="{StaticResource Glyph}" FontSize="11" Foreground="#747C91" Text="&#xE8A7;"/>
+                <TextBlock DockPanel.Dock="Right" Style="{StaticResource Glyph}" FontSize="11" Foreground="{DynamicResource Muted}" Text="&#xE8A7;"/>
                 <Grid Height="19" Width="21" Margin="0,0,10,0">
                   <Path Fill="#5865F2" Data="M 2,3 Q 10,-1 19,3 L 21,14 Q 18,17 15,17 L 13,14 L 8,14 L 6,17 Q 3,17 0,14 Z"/>
                   <Ellipse Margin="5,7,12,7" Fill="White"/>
@@ -160,33 +302,62 @@
               </DockPanel>
             </Button>
             <Button Name="Destination" Style="{StaticResource Plain}" Padding="11,3" HorizontalContentAlignment="Left">
-              <TextBlock Name="LaunchHint" FontWeight="Normal" FontSize="12" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/>
+              <TextBlock Name="LaunchHint" FontWeight="Normal" FontSize="12" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis"/>
             </Button>
-            <DockPanel Margin="12,19,11,8">
-              <TextBlock Name="Count" DockPanel.Dock="Right" Foreground="{StaticResource Muted}" FontSize="12"/>
-              <TextBlock Text="SAVED LAYOUTS" FontSize="11" FontWeight="Bold" Foreground="{StaticResource Muted}"/>
+            <StackPanel Name="CustomApps"/>
+            </StackPanel>
+            </ScrollViewer>
+            <DockPanel Margin="12,17,11,8">
+              <TextBlock Name="Count" DockPanel.Dock="Right" Foreground="{DynamicResource Muted}" FontSize="12"/>
+              <TextBlock Text="SAVED LAYOUTS" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource Muted}"/>
             </DockPanel>
           </StackPanel>
           <StackPanel DockPanel.Dock="Bottom">
-            <Border Margin="8,5,8,2" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="4,12,4,4">
+            <UniformGrid Rows="1" Columns="2" Margin="2,7,2,6">
+              <Button Name="Gaming" Margin="0,0,3,0" Padding="0,6" ToolTip="Set up gaming mode">
+                <StackPanel>
+                  <Path HorizontalAlignment="Center" Stroke="{DynamicResource Deep}" StrokeThickness="1.5" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                    Data="M 6,2 L 16,2 Q 20,2 21,13 Q 21,18 16,12 L 6,12 Q 1,18 1,13 Q 2,2 6,2 Z M 6,5 L 6,9 M 4,7 L 8,7 M 14,8 L 15,8 M 17,6 L 18,6"/>
+                  <TextBlock Name="GameBadge" Text="Gaming mode" FontSize="12" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                </StackPanel>
+              </Button>
+              <Button Name="Deck" Margin="3,0,0,0" Padding="0,6" ToolTip="Set up Stream Deck">
+                <StackPanel>
+                  <Path HorizontalAlignment="Center" Stroke="{DynamicResource Deep}" StrokeThickness="1.4" StrokeLineJoin="Round"
+                    Data="M 1,2 H 5 V 6 H 1 Z M 9,2 H 13 V 6 H 9 Z M 17,2 H 21 V 6 H 17 Z M 1,10 H 5 V 14 H 1 Z M 9,10 H 13 V 14 H 9 Z M 17,10 H 21 V 14 H 17 Z"/>
+                  <TextBlock Text="Stream Deck" FontSize="12" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                </StackPanel>
+              </Button>
+            </UniformGrid>
+            <Border Margin="8,5,8,2" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="4,12,4,4">
               <StackPanel>
                 <DockPanel>
                   <CheckBox DockPanel.Dock="Right" Name="Auto" Style="{StaticResource Switch}" ToolTip="Auto-restore after wake or display changes"/>
                   <TextBlock FontWeight="SemiBold" Text="Auto-restore"/>
                 </DockPanel>
-                <TextBlock Name="AutoInfo" TextWrapping="Wrap" MaxHeight="58" FontSize="12" Foreground="{StaticResource Muted}" Margin="0,7,0,0"/>
+                <TextBlock Name="AutoInfo" TextWrapping="Wrap" MaxHeight="58" FontSize="12" Foreground="{DynamicResource Muted}" Margin="0,7,0,0"/>
               </StackPanel>
             </Border>
-            <Button Name="Settings" Style="{StaticResource Plain}" Padding="12,10" Margin="0,1,0,10" HorizontalContentAlignment="Left">
+            <DockPanel Margin="0,1,0,10">
+              <Button Name="ToggleDark" DockPanel.Dock="Right" Style="{StaticResource Plain}" Padding="9,6" Margin="0,0,2,0">
+                <Grid Width="20" Height="20">
+                  <Path Name="Moon" Stroke="{DynamicResource Deep}" StrokeThickness="1.6" StrokeLineJoin="Round"
+                        Data="M 17.6,12.5 A 8,8 0 1 1 7.5,2.4 A 8.1,8.1 0 0 0 17.6,12.5 Z"/>
+                  <Path Name="Sun" Stroke="{DynamicResource Accent}" StrokeThickness="1.55" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                        Data="M 6,10 A 4,4 0 1 0 14,10 A 4,4 0 1 0 6,10 M 10,1 L 10,3 M 10,17 L 10,19 M 1,10 L 3,10 M 17,10 L 19,10 M 3.6,3.6 L 5,5 M 15,15 L 16.4,16.4 M 3.6,16.4 L 5,15 M 15,5 L 16.4,3.6"/>
+                </Grid>
+              </Button>
+            <Button Name="Settings" Style="{StaticResource Plain}" Padding="12,10" HorizontalContentAlignment="Left">
               <StackPanel Orientation="Horizontal">
                 <TextBlock Style="{StaticResource Glyph}" Text="&#xE713;" Margin="0,0,11,0"/>
                 <TextBlock Text="Settings"/>
               </StackPanel>
             </Button>
+            </DockPanel>
           </StackPanel>
           <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel>
-              <TextBlock Name="NoLayouts" FontSize="13" Foreground="{StaticResource Muted}" LineHeight="20" Margin="12,2,10,0"
+              <TextBlock Name="NoLayouts" FontSize="13" Foreground="{DynamicResource Muted}" LineHeight="20" Margin="12,2,10,0"
                 TextWrapping="Wrap" Text="Save your first layout to switch between setups."/>
               <StackPanel Name="Layouts"/>
             </StackPanel>
@@ -203,6 +374,12 @@
             <Button Name="Refresh" ToolTip="Refresh windows (F5)" Width="40" Height="40" Padding="0" Margin="0,0,9,0">
               <TextBlock Style="{StaticResource Glyph}" Text="&#xE72C;"/>
             </Button>
+            <Button Name="EditShortcut" ToolTip="Edit this layout’s global keyboard shortcut" Height="40" Margin="0,0,9,0" Padding="11,0">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Style="{StaticResource Glyph}" Text="&#xE765;"/>
+                <TextBlock Name="ShortcutButtonText" Text="Shortcut" Margin="8,0,0,0"/>
+              </StackPanel>
+            </Button>
             <Button Name="More" ToolTip="Manage layout" Width="40" Height="40" Padding="0" Margin="0,0,9,0">
               <TextBlock Style="{StaticResource Glyph}" Text="&#xE712;"/>
             </Button>
@@ -215,23 +392,23 @@
           </StackPanel>
           <StackPanel>
             <TextBlock Name="Heading" TextTrimming="CharacterEllipsis" FontSize="27" FontWeight="SemiBold"/>
-            <TextBlock Name="Subtitle" FontSize="13" Foreground="{StaticResource Muted}" Margin="1,5,0,0" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Name="Subtitle" FontSize="13" Foreground="{DynamicResource Muted}" Margin="1,5,0,0" TextTrimming="CharacterEllipsis"/>
           </StackPanel>
         </DockPanel>
-        <Border Grid.Row="2" BorderBrush="#DFE3ED" BorderThickness="1" CornerRadius="12" Background="#F7F8FC">
+        <Border Grid.Row="2" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="12" Background="{DynamicResource CanvasColor}">
           <Grid>
             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="196"/></Grid.ColumnDefinitions>
             <Grid Margin="5" ClipToBounds="True">
               <Grid.Background>
                 <DrawingBrush TileMode="Tile" Viewport="0,0,16,16" ViewportUnits="Absolute" Viewbox="0,0,16,16" ViewboxUnits="Absolute">
-                  <DrawingBrush.Drawing><GeometryDrawing Brush="#DDE1ED"><GeometryDrawing.Geometry>
+                  <DrawingBrush.Drawing><GeometryDrawing Brush="{DynamicResource Line}"><GeometryDrawing.Geometry>
                     <EllipseGeometry Center="8,8" RadiusX=".85" RadiusY=".85"/>
                   </GeometryDrawing.Geometry></GeometryDrawing></DrawingBrush.Drawing>
                 </DrawingBrush>
               </Grid.Background>
               <Canvas Name="Map" Margin="11,10" ClipToBounds="True"/>
             </Grid>
-            <Border Grid.Column="1" Background="White" BorderThickness="1,0,0,0" BorderBrush="{StaticResource Line}" CornerRadius="0,12,12,0">
+            <Border Grid.Column="1" Background="{DynamicResource Card}" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource Line}" CornerRadius="0,12,12,0">
               <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" VerticalAlignment="Center">
                 <StackPanel Name="MonitorList" Margin="10,5"/>
               </ScrollViewer>
@@ -240,11 +417,11 @@
         </Border>
         <StackPanel Grid.Row="3" Margin="0,20,0,1">
           <DockPanel Margin="0,0,0,12">
-            <TextBlock DockPanel.Dock="Right" Name="Selected" VerticalAlignment="Center" Foreground="{StaticResource Muted}" FontSize="13"/>
+            <TextBlock DockPanel.Dock="Right" Name="Selected" VerticalAlignment="Center" Foreground="{DynamicResource Muted}" FontSize="13"/>
             <TextBlock Name="ListTitle" FontSize="18" FontWeight="SemiBold" Text="Windows"/>
           </DockPanel>
-          <Border BorderThickness="0,0,0,1" BorderBrush="{StaticResource Line}">
-            <CheckBox Name="All" Style="{StaticResource Row}" Padding="8,6,8,9" Foreground="{StaticResource Muted}" FontSize="12" FontWeight="SemiBold">
+          <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Line}">
+            <CheckBox Name="All" Style="{StaticResource Row}" Padding="8,6,8,9" Foreground="{DynamicResource Muted}" FontSize="12" FontWeight="SemiBold">
               <DockPanel>
                 <TextBlock Text="Order / move" Width="104" DockPanel.Dock="Right" TextAlignment="Center"/>
                 <TextBlock Text="Size / state" Width="94" DockPanel.Dock="Right" TextAlignment="Center"/>
@@ -259,15 +436,15 @@
           <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Name="WindowScroll">
             <StackPanel Name="Rows"/>
           </ScrollViewer>
-          <TextBlock Name="NoWindows" TextWrapping="Wrap" Foreground="{StaticResource Muted}" TextAlignment="Center"
+          <TextBlock Name="NoWindows" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" TextAlignment="Center"
             HorizontalAlignment="Center" VerticalAlignment="Center"/>
         </Grid>
-        <Border Grid.Row="5" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">
+        <Border Grid.Row="5" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0">
           <DockPanel>
             <Button DockPanel.Dock="Right" Name="Undo" Content="Undo restore" Style="{StaticResource Plain}"
-               Foreground="{StaticResource Accent}" FontSize="13" ToolTip="Undo last restore (Ctrl+Z)"/>
+               Foreground="{DynamicResource Accent}" FontSize="13" ToolTip="Undo last restore (Ctrl+Z)"/>
             <Ellipse Name="Light" Width="7" Height="7" Margin="1,0,9,0" Fill="#17A57C"/>
-            <TextBlock Name="Status" FontSize="13" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+            <TextBlock Name="Status" FontSize="13" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
           </DockPanel>
         </Border>
       </Grid>
@@ -277,13 +454,14 @@
       <Button Name="Maximize" Style="{StaticResource Caption}" Content="&#xE922;" ToolTip="Maximize or restore"/>
       <Button Name="Close" Style="{StaticResource Caption}" Content="&#xE8BB;" ToolTip="Hide in system tray"/>
     </StackPanel>
-    <Border Name="Shade" Visibility="Collapsed" Background="#55202740">
-      <Border Background="White" Width="410" HorizontalAlignment="Center" VerticalAlignment="Center" CornerRadius="15" Padding="26">
+    <Border Name="Shade" Visibility="Collapsed" Background="{DynamicResource Overlay}" Padding="0,10">
+      <Border Background="{DynamicResource Card}" Width="410" HorizontalAlignment="Center" VerticalAlignment="Center" CornerRadius="15" Padding="24">
+        <ScrollViewer Name="DialogScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel>
           <TextBlock Name="Prompt" FontWeight="SemiBold" FontSize="22"/>
-          <TextBlock Name="Detail" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,8,0,16" LineHeight="21"/>
-          <Border Name="Input" BorderBrush="#8174EF" BorderThickness="1.5" CornerRadius="7" Padding="10,8">
-            <TextBox Name="NameBox" BorderThickness="0" MaxLength="48" FontSize="15" Background="Transparent"/>
+          <TextBlock Name="Detail" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,8,0,16" LineHeight="21"/>
+          <Border Name="Input" BorderBrush="{DynamicResource Accent}" BorderThickness="1.5" CornerRadius="7" Padding="10,8">
+            <TextBox Name="NameBox" Foreground="{DynamicResource Body}" CaretBrush="{DynamicResource Body}" BorderThickness="0" MaxLength="48" FontSize="15" Background="Transparent"/>
           </Border>
           <StackPanel Name="Placement">
             <TextBlock Text="Monitor" FontSize="13" FontWeight="SemiBold"/>
@@ -295,29 +473,189 @@
               <ComboBox Name="LayerChoice" Padding="9,7" Margin="0,6,0,4"/>
             </StackPanel>
             <Grid Name="PairPreview" Height="124" Margin="0,5,0,0">
-              <Border Background="#F4F5FC" CornerRadius="8"/>
+              <Border Background="{DynamicResource CanvasColor}" CornerRadius="8"/>
               <Canvas Name="PairCanvas" Width="122" Height="108" HorizontalAlignment="Left" Margin="8,0,0,0"/>
               <StackPanel HorizontalAlignment="Left" VerticalAlignment="Center" Margin="147,0,4,0">
                 <TextBlock Name="PairHeading" FontWeight="SemiBold"/>
-                <TextBlock Name="PairDescription" Margin="0,4,0,0" FontSize="13" Foreground="{StaticResource Muted}" Width="195" TextWrapping="Wrap" LineHeight="19"/>
+                <TextBlock Name="PairDescription" Margin="0,4,0,0" FontSize="13" Foreground="{DynamicResource Muted}" Width="195" TextWrapping="Wrap" LineHeight="19"/>
               </StackPanel>
             </Grid>
           </StackPanel>
-          <StackPanel Name="Preferences">
-            <CheckBox Name="Reopen" Margin="0,4,0,14" Content="   Open missing YouTube and Discord on restore"/>
-            <CheckBox Name="Hotkeys" Margin="0,4,0,14" Content="   Use Ctrl+Alt+1 through 9 to switch layouts"/>
-            <CheckBox Name="Startup" Margin="0,0,0,16" Content="   Start Deskmark in the tray when I sign in"/>
-            <TextBlock TextWrapping="Wrap" LineHeight="20" Foreground="{StaticResource Muted}" FontSize="13"
-              Text="Closing the window keeps Deskmark in your system tray. Right-click its icon to switch layouts, undo a restore, or exit."/>
-            <TextBlock TextWrapping="Wrap" LineHeight="20" Foreground="{StaticResource Muted}" FontSize="13" Margin="0,12,0,0"
-              Text="Layouts include window titles, stacking order and positions. They stay on this PC in %LocalAppData%\Deskmark. Other closed programs are skipped."/>
+          <StackPanel Name="ShortcutPanel" Visibility="Collapsed">
+            <Button Name="Recorder" Height="62" Background="{DynamicResource CanvasColor}" BorderBrush="{DynamicResource Accent}" Padding="8"
+                    HorizontalContentAlignment="Center" ToolTip="Press your new shortcut">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Style="{StaticResource Glyph}" Text="&#xE765;" FontSize="20" Foreground="{DynamicResource Accent}" Margin="0,0,12,0"/>
+                <TextBlock Name="RecordedKeys" VerticalAlignment="Center" FontSize="19" Foreground="{DynamicResource Deep}" FontWeight="SemiBold"/>
+              </StackPanel>
+            </Button>
+            <TextBlock Text="Or choose the keys below" Margin="0,17,0,9" FontSize="13" FontWeight="SemiBold"/>
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="69"/><ColumnDefinition Width="63"/><ColumnDefinition Width="78"/><ColumnDefinition/>
+              </Grid.ColumnDefinitions>
+              <CheckBox Name="UseCtrl" Style="{StaticResource Row}" Padding="0,6" Content="Ctrl"/>
+              <CheckBox Name="UseAlt" Grid.Column="1" Style="{StaticResource Row}" Padding="0,6" Content="Alt"/>
+              <CheckBox Name="UseShift" Grid.Column="2" Style="{StaticResource Row}" Padding="0,6" Content="Shift"/>
+              <ComboBox Grid.Column="3" Name="ShortcutKey" Padding="8,6" SelectedValuePath="Key" DisplayMemberPath="Value"
+                        MaxDropDownHeight="230" ToolTip="Choose the main key"/>
+            </Grid>
+            <DockPanel Margin="0,13,0,0">
+              <Button Name="ClearShortcut" Content="Clear" DockPanel.Dock="Right" FontSize="13" Padding="9,5" ToolTip="Remove this shortcut when you save"/>
+              <Button Name="CheckShortcut" Content="Retry" DockPanel.Dock="Right" FontSize="13" Padding="9,5" Margin="0,0,6,0" ToolTip="Check Windows again"/>
+              <TextBlock Name="KeyStatus" VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
+            </DockPanel>
           </StackPanel>
-          <TextBlock Name="Problem" TextWrapping="Wrap" Foreground="#C43E49" Margin="0,7,0,0" FontSize="13"/>
-          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,15,0,0">
+          <StackPanel Name="GamePanel" Visibility="Collapsed">
+            <Border Background="{DynamicResource CanvasColor}" CornerRadius="9" Padding="12">
+              <StackPanel>
+                <TextBlock Name="SessionLabel" FontWeight="SemiBold" Foreground="{DynamicResource Deep}" TextTrimming="CharacterEllipsis"/>
+                <DockPanel Margin="0,8,0,0">
+                  <Button Name="GameNow" Content="Start" Style="{StaticResource Major}" DockPanel.Dock="Right" Padding="12,7" Margin="7,0,0,0"/>
+                  <ComboBox Name="ManualLayout" Padding="8,6" AutomationProperties.Name="Manual gaming layout"/>
+                </DockPanel>
+              </StackPanel>
+            </Border>
+            <DockPanel Margin="0,19,0,8">
+              <Button Name="AddGame" Content="+ Add game" DockPanel.Dock="Right" Padding="10,6" FontSize="13"/>
+              <TextBlock Text="Automatic layouts" FontWeight="SemiBold" VerticalAlignment="Center"/>
+            </DockPanel>
+            <TextBlock Name="NoGames" Text="Add a game to switch layouts when it starts." FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
+            <ScrollViewer MaxHeight="142" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+              <StackPanel Name="GameList"/>
+            </ScrollViewer>
+            <CheckBox Name="DetectGames" Margin="0,12,0,0" Padding="0,5" Style="{StaticResource Row}" Content="Detect games automatically"/>
+          </StackPanel>
+          <StackPanel Name="GameEditor" Visibility="Collapsed">
+            <UniformGrid Rows="1" Columns="2" Margin="0,0,0,10">
+              <Button Name="SteamTab" Content="Steam library" Padding="8,6" Margin="0,0,3,0"/>
+              <Button Name="FileTab" Content="App or file" Padding="8,6" Margin="3,0,0,0"/>
+            </UniformGrid>
+            <StackPanel Name="SteamPicker">
+              <DockPanel>
+                <Button Name="SteamRefresh" DockPanel.Dock="Right" Padding="10,6" Margin="7,0,0,0"
+                        ToolTip="Rescan Steam libraries" AutomationProperties.Name="Refresh Steam games">
+                  <TextBlock Style="{StaticResource Glyph}" Text="&#xE72C;"/>
+                </Button>
+                <Grid>
+                  <TextBox Name="SteamSearch" Style="{StaticResource AppField}" BorderBrush="{DynamicResource Line}"
+                           Padding="8,6" MaxLength="120" AutomationProperties.Name="Search installed Steam games"/>
+                  <TextBlock Name="SteamPlaceholder" Text="Search installed games…" Foreground="{DynamicResource Muted}"
+                             Margin="11,0,0,0" IsHitTestVisible="False" VerticalAlignment="Center" FontSize="13"/>
+                </Grid>
+              </DockPanel>
+              <Border CornerRadius="8" Background="{DynamicResource Paper}" BorderBrush="{DynamicResource Line}"
+                      BorderThickness="1" Padding="3" Margin="0,7,0,0">
+                <Grid Height="120">
+                  <ListBox Name="SteamList" BorderThickness="0" Background="Transparent" Foreground="{DynamicResource Body}"
+                           ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                           ScrollViewer.CanContentScroll="True" AutomationProperties.Name="Installed Steam games">
+                    <ListBox.ItemContainerStyle>
+                      <Style TargetType="ListBoxItem">
+                        <Setter Property="Foreground" Value="{DynamicResource Body}"/>
+                        <Setter Property="Template">
+                          <Setter.Value>
+                            <ControlTemplate TargetType="ListBoxItem">
+                              <Border Name="Item" Height="30" Padding="8,0" CornerRadius="5" Background="Transparent">
+                                <ContentPresenter VerticalAlignment="Center"/>
+                              </Border>
+                              <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                  <Setter TargetName="Item" Property="Background" Value="{DynamicResource Hover}"/>
+                                </Trigger>
+                                <Trigger Property="IsSelected" Value="True">
+                                  <Setter TargetName="Item" Property="Background" Value="{DynamicResource SelectedFill}"/>
+                                  <Setter Property="Foreground" Value="{DynamicResource Deep}"/>
+                                  <Setter Property="FontWeight" Value="SemiBold"/>
+                                </Trigger>
+                              </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                          </Setter.Value>
+                        </Setter>
+                      </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                      <DataTemplate>
+                        <DockPanel ToolTip="{Binding Hint}">
+                          <TextBlock DockPanel.Dock="Right" Text="{Binding Drive}" FontSize="12" Foreground="{DynamicResource Muted}"
+                                     Margin="9,0,0,0" VerticalAlignment="Center"/>
+                          <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontSize="13"/>
+                        </DockPanel>
+                      </DataTemplate>
+                    </ListBox.ItemTemplate>
+                  </ListBox>
+                  <TextBlock Name="SteamEmpty" TextWrapping="Wrap" VerticalAlignment="Center" Margin="12,0" IsHitTestVisible="False"
+                             Foreground="{DynamicResource Muted}" TextAlignment="Center" FontSize="13"/>
+                </Grid>
+              </Border>
+              <TextBlock Name="SteamCount" Foreground="{DynamicResource Muted}" FontSize="12" Margin="1,4,0,0" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+            <StackPanel Name="FilePicker">
+            <DockPanel>
+              <Button Name="BrowseGame" Content="Browse…" DockPanel.Dock="Right" Padding="11,6" Margin="8,0,0,0"/>
+              <ComboBox Name="GameRunning" Padding="8,6" MaxDropDownHeight="220"/>
+            </DockPanel>
+            <TextBlock Text="Game executable (.exe)" FontWeight="SemiBold" FontSize="13" Margin="0,14,0,6"/>
+            <TextBox Name="GameFile" Style="{StaticResource AppField}" BorderBrush="{DynamicResource Line}" Padding="8,6" AutomationProperties.Name="Game executable"/>
+            </StackPanel>
+            <TextBlock Text="Layout while playing" FontWeight="SemiBold" FontSize="13" Margin="0,10,0,6"/>
+            <ComboBox Name="GameLayout" Padding="8,6" Margin="0,0,0,9"/>
+            <CheckBox Name="ReturnOnExit" Style="{StaticResource Row}" Padding="0,5" Content="Restore previous windows when the game exits"/>
+          </StackPanel>
+          <StackPanel Name="DeckPanel" Visibility="Collapsed">
+            <Border Background="{DynamicResource CanvasColor}" CornerRadius="9" Padding="12">
+              <StackPanel>
+                <TextBlock Name="DeckState" Foreground="{DynamicResource Deep}" FontWeight="SemiBold"/>
+                <TextBlock Name="DeckHelp" TextWrapping="Wrap" FontSize="13" LineHeight="19" Margin="0,6,0,0"/>
+              </StackPanel>
+            </Border>
+            <TextBlock Text="Assign a key" Margin="0,16,0,5" FontWeight="SemiBold"/>
+            <TextBlock TextWrapping="Wrap" LineHeight="21" Text="1. Open Stream Deck and search for Deskmark.&#10;2. Drag an action to a free key.&#10;3. Pick a layout or app below the key grid."/>
+            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource Muted}" FontSize="13" Margin="0,12,0,0" LineHeight="20"
+                       Text="Keep Deskmark running in the tray. Keys work independently of keyboard shortcuts."/>
+          </StackPanel>
+          <StackPanel Name="AppEditor" Visibility="Collapsed">
+            <DockPanel Margin="0,0,0,12">
+              <Button Name="BrowseApp" Content="Browse…" DockPanel.Dock="Right" Padding="11,6" Margin="8,0,0,0"/>
+              <ComboBox Name="RunningApps" Padding="8,6" MaxDropDownHeight="220" ToolTip="Choose a running application"/>
+            </DockPanel>
+            <TextBlock Text="Application file (.exe)" FontSize="13" FontWeight="SemiBold"/>
+            <TextBox Name="AppPath" Style="{StaticResource AppField}" Padding="7,6" Margin="0,5,0,11" BorderBrush="{DynamicResource Line}" AutomationProperties.Name="Application path"/>
+            <TextBlock Text="Display name" FontSize="13" FontWeight="SemiBold"/>
+            <TextBox Name="AppName" Style="{StaticResource AppField}" Padding="7,6" Margin="0,5,0,11" MaxLength="40" BorderBrush="{DynamicResource Line}" AutomationProperties.Name="Display name"/>
+            <TextBlock Text="Monitor" FontSize="13" FontWeight="SemiBold"/>
+            <ComboBox Name="AppMonitor" Padding="8,6" Margin="0,5,0,11"/>
+            <TextBlock Text="Position" FontSize="13" FontWeight="SemiBold"/>
+            <ComboBox Name="AppPosition" Padding="8,6" Margin="0,5,0,9"/>
+            <CheckBox Name="ReuseApp" Style="{StaticResource Row}" Padding="0,5" Content="Reuse an open window when possible"/>
+          </StackPanel>
+          <StackPanel Name="Preferences">
+            <DockPanel Margin="0,1,0,16">
+              <CheckBox Name="DarkMode" DockPanel.Dock="Right" Style="{StaticResource Switch}" AutomationProperties.Name="Dark mode" ToolTip="Preview dark mode"/>
+              <TextBlock Text="Dark mode" FontWeight="SemiBold"/>
+            </DockPanel>
+            <DockPanel Margin="0,0,0,9">
+              <TextBlock Name="ChosenTheme" DockPanel.Dock="Right" Width="75" TextAlignment="Right" Foreground="{DynamicResource Deep}" FontWeight="SemiBold"/>
+              <TextBlock Text="Color theme" FontWeight="SemiBold"/>
+            </DockPanel>
+            <UniformGrid Rows="1" Columns="5" Name="Themes" Margin="-2,0,-2,18"/>
+            <CheckBox Name="Reopen" Style="{StaticResource Row}" Padding="0,7" Content="Open missing YouTube and Discord on restore"/>
+            <CheckBox Name="Hotkeys" Style="{StaticResource Row}" Padding="0,7" Content="Enable global layout shortcuts"/>
+            <CheckBox Name="Startup" Style="{StaticResource Row}" Padding="0,7" Content="Start Deskmark in the tray when I sign in"/>
+            <TextBlock TextWrapping="Wrap" LineHeight="19" Foreground="{DynamicResource Muted}" FontSize="13" Margin="0,13,0,0"
+              Text="Right-click the tray icon to switch layouts or exit. Settings and window titles stay on this PC."/>
+          </StackPanel>
+          <TextBlock Name="Problem" TextWrapping="Wrap" Foreground="{DynamicResource Error}" Margin="0,7,0,0" FontSize="13"/>
+          <DockPanel Margin="0,13,0,0">
+            <Button Name="RemoveApp" Visibility="Collapsed" DockPanel.Dock="Left" Style="{StaticResource Plain}" Padding="7,6" Content="Remove…" Foreground="{DynamicResource Error}"/>
+            <Button Name="RemoveGame" Visibility="Collapsed" DockPanel.Dock="Left" Style="{StaticResource Plain}" Padding="7,6" Content="Remove…" Foreground="{DynamicResource Error}"/>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
             <Button Name="Cancel" Margin="0,0,10,0" Content="Cancel" MinWidth="82"/>
             <Button Name="Confirm" Style="{StaticResource Major}" MinWidth="90"/>
           </StackPanel>
+          </DockPanel>
         </StackPanel>
+        </ScrollViewer>
       </Border>
     </Border>
   </Grid>

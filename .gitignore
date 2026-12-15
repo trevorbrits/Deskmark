@@ -1,5 +1,6 @@
 build/
 Deskmark.exe
+!/downloads/Deskmark.exe
 *.pdb
 layouts.json*
 .vs/

@@ -121,6 +121,53 @@ namespace Deskmark
             });
         }
 
+        void QuickLaunch(QuickApp app)
+        {
+            RunLaunch(async delegate {
+                var command=app.Command();
+                if(app.LaunchOnly) {
+                    using(Process.Start(command)) {}
+                    UI.Status("Opened "+app.Name+".");
+                    return;
+                }
+                var before=Desktop.Capture();
+                var destination=Media.Destination(before.Displays,app.Monitor);
+                if(destination==null) {
+                    ReportLaunch("Monitor disconnected. Choose a different monitor for "+app.Name+" in Quick launch.");
+                    return;
+                }
+                var live=before;
+                var found=app.Reuse?app.Find(live.Windows):null;
+                if(found==null) {
+                    UI.Status("Opening "+app.Name+"…");
+                    int pid;
+                    using(var process=Process.Start(command)) pid=process.Id;
+                    var timer=Stopwatch.StartNew();
+                    while(!disposed && timer.ElapsedMilliseconds<14000) {
+                        await Task.Delay(300);
+                        if(disposed) return;
+                        live=Desktop.Capture();
+                        found=app.Find(live.Windows,before.Windows,pid);
+                        if(found!=null) break;
+                    }
+                    if(disposed) return;
+                    if(found==null) {
+                        ReportLaunch(app.Find(live.Windows)!=null?
+                            app.Name+" didn’t open a new window. Enable “Reuse an open window” to place it.":
+                            "Couldn’t match a window for "+app.Name+". Choose the running app or use “Open without moving”.");
+                        return;
+                    }
+                }
+                var to=Media.Destination(live.Displays,Planner.Identity(destination));
+                if(to==null) { ReportLaunch("The launch monitor was disconnected."); return; }
+                var from=live.Displays.First(d=>d.Key==found.Device);
+                var target=Media.PositionAt(found,from,to,app.Position);
+                UI.Open(null);
+                UI.SetLive(live);
+                PlaceOne(target,Layer.Front);
+            });
+        }
+
         void RestoreWithApps(Layout layout,List<Slot> slots,bool automatic)
         {
             RunLaunch(async delegate {

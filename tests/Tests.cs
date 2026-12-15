@@ -128,9 +128,30 @@ namespace Deskmark
         [STAThread]
         public static int Main(string[] args)
         {
+            if(args.Contains("steamcheck")) {
+                var games=SteamLibrary.Scan();
+                Console.WriteLine("{0} installed entries on {1} drives, {2} unique IDs.",games.Count,
+                    games.Select(g=>g.Drive).Distinct().Count(),games.Select(g=>g.Id).Distinct().Count());
+                foreach(var drive in games.GroupBy(g=>g.Drive)) Console.WriteLine("{0} {1} entries",drive.Key,drive.Count());
+                Console.WriteLine("{0} currently running",SteamLibrary.Running(games.Select(g=>g.Id)).Count);
+                return 0;
+            }
+            if(args.Contains("checkkeys")) {
+                Console.WriteLine("Ctrl+Alt+1 Windows error = {0}, Ctrl+Alt+2 Windows error = {1}",Probe(3,0x31),Probe(3,0x32));
+                Console.WriteLine("Ctrl+Alt+Y Windows error = {0}, Ctrl+Alt+D Windows error = {1}",Probe(3,'Y'),Probe(3,'D'));
+                return 0;
+            }
+            if(args.Contains("shortcuttest")) { NativeShortcuts(); Console.WriteLine("{0} checks, {1} failed",count,failures); return failures; }
             if(args.Contains("probe")) { System.Windows.Forms.Application.Run(new TestForm()); return 0; }
             try {
                 MatchWindows(); Screens(); Recovery(); Storage(); Actions(); MediaTests();
+                ShortcutTests(); ShortcutUI();
+                CustomizationUI();
+                DarkModeUI();
+                GamingUI(args.Contains("desktop"));
+                SteamTests();
+                if(args.Contains("desktop")) NativeShortcuts();
+                if(args.Contains("desktop")) NativeQuickLaunch();
                 RunNative(args.Contains("desktop"));
                 RunUI(args.Contains("desktop"));
             } catch(Exception ex) { Console.WriteLine(ex); return 2; }
